@@ -16,17 +16,13 @@ using Grid = int[kSize][kSize]; // NOLINT(modernize-avoid-c-arrays)
 enum Status : std::uint8_t {
   OK = 0,
   fileOpenError,
-  rawPuzzleSizeError,
   mat2strErr,
-  str2matErr,
-  noSolution,
 };
 
 struct Puzzle {
   std::string rawPuzzle;
   std::vector<std::string> solutions;
   double timeToSolve = 0.0;
-  Status state = OK;
 };
 
 struct SolveOptions {
