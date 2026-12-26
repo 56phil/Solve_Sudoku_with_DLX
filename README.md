@@ -70,9 +70,10 @@ The test binary `sudoku_tests` covers the exact-cover solver on small
 constructed matrices, puzzle parsing and formatting helpers, solution counts for
 a uniquely solvable puzzle and a two-solution puzzle, the per-puzzle solution
 limit, rejection of puzzles whose clues contradict one another, and the timeout
-marker in the results file. Nine further ctest cases drive the `solve` binary
+marker in the results file. Ten further ctest cases drive the `solve` binary
 itself: `--help`, an unknown option, a relative input path, a missing input
-file, `--first`, `--time-limit 0`, a reported timeout, and rejection of a bad
+file — with and without an output file, which must then stay unwritten —
+`--first`, `--time-limit 0`, a reported timeout, and rejection of a bad
 `--time-limit` and a bad `--max-solutions`.
 
 ## Tooling
@@ -98,6 +99,7 @@ src/main.cpp                    Command line front end
 tests/test_dlx.cpp              Exact-cover solver tests
 tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
 tests/check_timeout.cmake       CTest driver for the timeout marker and summary
+tests/check_failed_load.cmake   CTest driver for a failed load
 r1c.txt, r5M.txt                Tracked puzzle corpora
 CMakeLists.txt, CMakePresets.json
 .clang-format, .clang-tidy, .editorconfig

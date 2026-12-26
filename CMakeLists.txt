@@ -82,6 +82,13 @@ if(BUILD_TESTING)
   add_test(NAME cli_missing_input COMMAND solve)
   set_tests_properties(cli_missing_input PROPERTIES WILL_FAIL TRUE)
 
+  add_test(NAME cli_failed_load_writes_no_file
+    COMMAND ${CMAKE_COMMAND}
+      -DSOLVE=$<TARGET_FILE:solve>
+      -DINPUT=${CMAKE_CURRENT_BINARY_DIR}/no_such_input.txt
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/failed_load_results.txt
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_failed_load.cmake)
+
   # An empty grid has 6.67e21 solutions: with --first it yields one, and with a
   # 1 ms limit its search cannot finish.
   set(EMPTY_GRID_FILE ${CMAKE_CURRENT_BINARY_DIR}/empty_grid.txt)

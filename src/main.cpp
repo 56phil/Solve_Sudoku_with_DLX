@@ -132,11 +132,15 @@ int main(int argc, char* argv[]) {
   }
 
   std::vector<sudoku::Puzzle> puzzles;
-  int returnCode = sudoku::loadPuzzles(inFileName, kExpectedCsvLength, puzzles);
-  if (returnCode != sudoku::OK) {
+  const int loadCode =
+      sudoku::loadPuzzles(inFileName, kExpectedCsvLength, puzzles);
+  if (loadCode != sudoku::OK) {
+    // No run to report: writing an empty results file here would look like a
+    // corpus with no solutions.
     std::cerr << "Could not open puzzle file: " << inFileName << '\n';
-    puzzles.clear();
+    return loadCode;
   }
+  int returnCode = sudoku::OK;
 
   const auto start = std::chrono::steady_clock::now();
 
