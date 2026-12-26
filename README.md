@@ -23,21 +23,21 @@ cell). A 163-character `puzzle,solution` line is also accepted; only the puzzle
 is used. Every solution is written to STDOUT and, when an output file is named,
 to that file. Error messages go to STDERR.
 
-The puzzle data files are external to this repository; the tracked `r1c.txt`,
-`r5M.txt` and `r5ca.txt` can be passed directly. Paths are used as given: a
-relative input name resolves from the current working directory, an absolute one
-as-is. An input file is required — `solve` exits with status 2 when it is
-missing.
+The puzzle data files are external to this repository; the tracked `r1c.txt` and
+`r5M.txt` can be passed directly. Paths are used as given: a relative input name
+resolves from the current working directory, an absolute one as-is. An input
+file is required — `solve` exits with status 2 when it is missing.
 
 The 729-row exact-cover matrix is built once per process and reused for every
 puzzle. Puzzles whose clues contradict one another (a value repeated in a row,
 column or box) have no solution: they are reported with zero solutions instead
 of being searched.
 
-Be advised that lines 13 and 14 of `puzzles.txt` are far harder than the rest:
-each runs until the per-puzzle limit `kPuzzleTimeLimit` in `src/main.cpp` (2.5
-seconds by default) cuts the search off. They are included in case somebody is
-bored. ;<)
+The search for each puzzle is bounded by `--time-limit <ms>` (2.5 seconds by
+default, `0` for no limit) and `--max-solutions <n>` (every solution by default;
+`--first` means n = 1). A puzzle the time limit cut off is followed by the
+marker line `# time limit exceeded` and counted in the summary, so a puzzle with
+no solution never looks like one the solver gave up on.
 
 ## Requirements
 
@@ -52,7 +52,8 @@ bored. ;<)
 ```sh
 cmake --preset release
 cmake --build --preset release
-./build/release/solve input_file [output_file]
+./build/release/solve [--time-limit ms] [--max-solutions n | --first] \
+                      input_file [output_file]
 ```
 
 The `debug`, `release`, `asan` (AddressSanitizer + UBSan) and `ci` (release with
@@ -67,10 +68,12 @@ ctest --preset debug
 
 The test binary `sudoku_tests` covers the exact-cover solver on small
 constructed matrices, puzzle parsing and formatting helpers, solution counts for
-a uniquely solvable puzzle and a two-solution puzzle, and rejection of puzzles
-whose clues contradict one another. Four further ctest cases drive the `solve`
-binary itself: `--help`, an unknown option, a relative input path and a missing
-input file.
+a uniquely solvable puzzle and a two-solution puzzle, the per-puzzle solution
+limit, rejection of puzzles whose clues contradict one another, and the timeout
+marker in the results file. Nine further ctest cases drive the `solve` binary
+itself: `--help`, an unknown option, a relative input path, a missing input
+file, `--first`, `--time-limit 0`, a reported timeout, and rejection of a bad
+`--time-limit` and a bad `--max-solutions`.
 
 ## Tooling
 
@@ -82,9 +85,9 @@ cmake --build --preset debug --target tidy          # run clang-tidy
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every push and pull request on
-`ubuntu-latest`: configure the `ci` preset with `clang++`, build, run `ctest`,
-check formatting and run clang-tidy.
+`.github/workflows/ci.yml` runs three jobs on `ubuntu-latest`: a `clang++`
+release build with `ctest`, formatting and clang-tidy; a `g++` release build
+with `ctest`; and an AddressSanitizer + UBSan build with `ctest`.
 
 ## Project layout
 
@@ -94,7 +97,8 @@ src/sudoku.hpp, src/sudoku.cpp  Sudoku model: cached matrix, clue checks, I/O
 src/main.cpp                    Command line front end
 tests/test_dlx.cpp              Exact-cover solver tests
 tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
-r1c.txt, r5M.txt, r5ca.txt      Tracked puzzle corpora (r5M and r5ca match)
+tests/check_timeout.cmake       CTest driver for the timeout marker and summary
+r1c.txt, r5M.txt                Tracked puzzle corpora
 CMakeLists.txt, CMakePresets.json
 .clang-format, .clang-tidy, .editorconfig
 .github/workflows/ci.yml        Continuous integration
