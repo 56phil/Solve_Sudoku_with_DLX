@@ -179,6 +179,7 @@ TEST_CASE("contradictory clues have no solutions", "[solve]") {
   const sudoku::SolveResult rowResult = sudoku::solveGrid(rowDuplicate);
   CHECK(rowResult.solutions.empty());
   CHECK_FALSE(rowResult.timedOut);
+  CHECK(rowResult.contradictoryClues);
 
   sudoku::Grid columnDuplicate = {};
   copyOfSolved(columnDuplicate);
@@ -318,6 +319,32 @@ TEST_CASE("writeResults marks a puzzle cut off by the time limit", "[io]") {
   CHECK(lines[1] == kSolution);
   CHECK(lines[2] == kAmbiguousPuzzle);
   CHECK(lines[3] == "# time limit exceeded");
+
+  fs::remove_all(directory);
+}
+
+TEST_CASE("writeResults marks a grid whose clues contradict", "[io]") {
+  const fs::path directory =
+      fs::temp_directory_path() / "sudoku_dlx_test_contradictory";
+  fs::remove_all(directory);
+  fs::create_directories(directory);
+  const fs::path file = directory / "results.txt";
+
+  sudoku::Puzzle rejected;
+  rejected.rawPuzzle = kAmbiguousPuzzle;
+  rejected.contradictoryClues = true;
+
+  REQUIRE(sudoku::writeResults(file.string(), {rejected}) == sudoku::OK);
+
+  std::ifstream in(file);
+  std::vector<std::string> lines;
+  std::string line;
+  while (std::getline(in, line)) {
+    lines.push_back(line);
+  }
+  REQUIRE(lines.size() == 2);
+  CHECK(lines[0] == kAmbiguousPuzzle);
+  CHECK(lines[1] == "# contradictory clues");
 
   fs::remove_all(directory);
 }

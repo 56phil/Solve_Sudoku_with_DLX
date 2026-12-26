@@ -18,6 +18,9 @@ constexpr int kRowCount = kCellCount * kSize; // 729 candidate placements
 // the file back skips it.
 constexpr const char* kTimeoutMarker = "# time limit exceeded";
 
+// Marks a puzzle whose clues contradict one another.
+constexpr const char* kContradictoryMarker = "# contradictory clues";
+
 void buildSparseMatrix(std::vector<std::array<bool, kColCount>>& matrix) {
   for (auto& row : matrix) {
     row.fill(false);
@@ -229,7 +232,9 @@ bool cluesAreConsistent(const Grid grid) {
 
 SolveResult solveGrid(const Grid grid, SolveOptions options) {
   if (!cluesAreConsistent(grid)) {
-    return {};
+    SolveResult rejected;
+    rejected.contradictoryClues = true;
+    return rejected;
   }
 
   dlx::Solver solver(kColCount);
@@ -355,6 +360,9 @@ Status writeResults(const std::string& path,
     }
     if (puzzle.timedOut) {
       outFile << kTimeoutMarker << '\n';
+    }
+    if (puzzle.contradictoryClues) {
+      outFile << kContradictoryMarker << '\n';
     }
   }
   return OK;

@@ -40,6 +40,12 @@ marker line `# time limit exceeded` and counted in the summary, so a puzzle with
 no solution never looks like one the solver gave up on. A puzzle that arrives
 already complete is written once: it is its own solution.
 
+Grids are labelled on the terminal: `puzzle:` for the input line and
+`solution <n>:` for each answer, so a complete grid read back from an old
+results file cannot pass for one of ours. A grid whose clues contradict one
+another is rejected with `Contradictory clues: no solution.` on STDERR and the
+marker line `# contradictory clues` in the results file.
+
 ## Requirements
 
 - CMake 3.20 or newer
@@ -71,12 +77,12 @@ The test binary `sudoku_tests` covers the exact-cover solver on small
 constructed matrices, puzzle parsing and formatting helpers, solution counts for
 a uniquely solvable puzzle and a two-solution puzzle, the per-puzzle solution
 limit, rejection of puzzles whose clues contradict one another, and the results
-file: the timeout marker and a solved grid written once. Eleven further ctest
-cases drive the `solve` binary itself: `--help`, an unknown option, a relative
-input path, a missing input file — with and without an output file, which must
-then stay unwritten — `--first`, `--time-limit 0`, a reported timeout, a solved
-grid written once, and rejection of a bad `--time-limit` and a bad
-`--max-solutions`.
+file: both markers and a solved grid written once. Twelve further ctest cases
+drive the `solve` binary itself: `--help`, an unknown option, a relative input
+path, a missing input file — with and without an output file, which must then
+stay unwritten — `--first`, `--time-limit 0`, a reported timeout, contradictory
+clues, a solved grid written once, and rejection of a bad `--time-limit` and a
+bad `--max-solutions`.
 
 ## Tooling
 
