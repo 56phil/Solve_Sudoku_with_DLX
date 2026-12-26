@@ -7,6 +7,9 @@ the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `r1c.txt` and `r5M.txt` now hold only puzzles — 100 and 4,998 lines. The
+  alternating solution lines an older run had recorded were dropped: 4,977 of
+  them were not valid grids.
 - Printed grids are labelled `puzzle:` and `solution <n>:`; a complete grid read
   back from an old results file used to pass for an answer.
 
