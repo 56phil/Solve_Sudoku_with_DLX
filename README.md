@@ -23,10 +23,11 @@ cell). A 163-character `puzzle,solution` line is also accepted; only the puzzle
 is used. Every solution is written to STDOUT and, when an output file is named,
 to that file. Error messages go to STDERR.
 
-The puzzle data files are external to this repository. Relative input file names
-are looked up under the data path configured as `kDataPath` in `src/main.cpp`,
-so change that path to one that works for you. Absolute input paths are used as
-given.
+The puzzle data files are external to this repository; the tracked `r1c.txt`,
+`r5M.txt` and `r5ca.txt` can be passed directly. Paths are used as given: a
+relative input name resolves from the current working directory, an absolute one
+as-is. An input file is required — `solve` exits with status 2 when it is
+missing.
 
 The 729-row exact-cover matrix is built once per process and reused for every
 puzzle. Puzzles whose clues contradict one another (a value repeated in a row,
@@ -51,7 +52,7 @@ bored. ;<)
 ```sh
 cmake --preset release
 cmake --build --preset release
-./build/release/solve [input_file [output_file]]
+./build/release/solve input_file [output_file]
 ```
 
 The `debug`, `release`, `asan` (AddressSanitizer + UBSan) and `ci` (release with

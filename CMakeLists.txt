@@ -73,6 +73,14 @@ if(BUILD_TESTING)
 
   add_test(NAME cli_unknown_option COMMAND solve --no-such-flag)
   set_tests_properties(cli_unknown_option PROPERTIES WILL_FAIL TRUE)
+
+  add_test(NAME cli_relative_path COMMAND solve r1c.txt)
+  set_tests_properties(cli_relative_path PROPERTIES
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    PASS_REGULAR_EXPRESSION "Two Hundred puzzles processed")
+
+  add_test(NAME cli_missing_input COMMAND solve)
+  set_tests_properties(cli_missing_input PROPERTIES WILL_FAIL TRUE)
 endif()
 
 # --- Tooling ----------------------------------------------------------------

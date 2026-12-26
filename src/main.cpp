@@ -18,23 +18,19 @@
 
 namespace {
 
-// Where the bundled puzzle files used to live. Data files are external now;
-// pass an explicit path (absolute paths bypass this prefix) to override.
-constexpr const char* kDataPath = "/Users/prh/code/txt/";
+// Data files live wherever the caller keeps them: paths are used as given, so
+// relative names resolve from the current working directory.
 constexpr int kExpectedCsvLength = 163; // 81 digits + ',' + 81 digits
 constexpr auto kPuzzleTimeLimit = std::chrono::milliseconds(2500);
 
 void printUsage(std::ostream& out, const char* program) {
-  out << "Usage: " << program << " [--help] [input_file [output_file]]\n"
+  out << "Usage: " << program << " [--help] input_file [output_file]\n"
       << "\n"
       << "Solves every Sudoku in input_file with Knuth's Algorithm DLX.\n"
       << "Puzzles are one 81-digit line each; a 163-character\n"
       << "\"puzzle,solution\" line is accepted and only the puzzle is kept.\n"
-      << "Relative input_file names are looked up under " << kDataPath << ".\n";
-}
-
-bool isAbsolutePath(const std::string& path) {
-  return !path.empty() && path.front() == '/';
+      << "Paths are used as given: a relative input_file resolves from the\n"
+      << "current working directory.\n";
 }
 
 } // namespace
@@ -68,14 +64,16 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  const std::string inFilePath = isAbsolutePath(inFileName)
-                                     ? inFileName
-                                     : std::string(kDataPath) + inFileName;
+  if (inFileName.empty()) {
+    std::cerr << "No input file given.\n";
+    printUsage(std::cerr, argv[0]);
+    return 2;
+  }
 
   std::vector<sudoku::Puzzle> puzzles;
-  int returnCode = sudoku::loadPuzzles(inFilePath, kExpectedCsvLength, puzzles);
+  int returnCode = sudoku::loadPuzzles(inFileName, kExpectedCsvLength, puzzles);
   if (returnCode != sudoku::OK) {
-    std::cerr << "Could not open puzzle file: " << inFilePath << '\n';
+    std::cerr << "Could not open puzzle file: " << inFileName << '\n';
     puzzles.clear();
   }
 
