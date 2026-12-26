@@ -348,6 +348,9 @@ Status writeResults(const std::string& path,
   for (const Puzzle& puzzle : puzzles) {
     outFile << puzzle.rawPuzzle << '\n';
     for (const std::string& solution : puzzle.solutions) {
+      if (solution == puzzle.rawPuzzle) {
+        continue; // a complete grid is its own solution: write it once
+      }
       outFile << solution << '\n';
     }
     if (puzzle.timedOut) {

@@ -162,6 +162,9 @@ int main(int argc, char* argv[]) {
     }
 
     for (const std::string& digits : result.solutions) {
+      if (digits == puzzle.rawPuzzle) {
+        continue; // already shown as the puzzle grid above
+      }
       sudoku::Grid solved = {};
       sudoku::parsePuzzle(digits, solved);
       std::cout << sudoku::formatGrid(solved);
