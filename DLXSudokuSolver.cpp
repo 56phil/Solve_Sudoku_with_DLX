@@ -58,8 +58,9 @@ solving exact cover problems. The main idea behind the algorithm is to represent
 the Sudoku puzzle as an exact cover problem and then use a backtracking
 algorithm to find the solutions.
 
+
  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- ChatGPT's exact cover problem defined:
+ ChatGPT defines exact cover probles...
  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  An exact cover problem is a type of combinatorial optimization problem that
  involves finding a subset of a given collection of sets, called the "covering"
@@ -195,6 +196,7 @@ public:
   static int expectedCSVlength;
   static std::chrono::steady_clock::time_point puzzleStartTime;
   static std::string inFileName;
+  static std::string dataPath;
   static std::string outFileName;
   static std::vector<puzzleStruct> puzzleStructs;
   static puzzleStruct currentPuzzleStruct;
@@ -219,6 +221,7 @@ DLX_Node *orig_values[MAX_K];
 std::chrono::steady_clock::time_point GlobalData::puzzleStartTime =
     std::chrono::steady_clock::now();
 std::string GlobalData::inFileName = "";
+std::string GlobalData::dataPath = "/Users/prh/code/txt/";
 std::string GlobalData::outFileName = "";
 double GlobalData::puzzleTimeLimit = 2.5;
 bool GlobalData::isSolved = false;
@@ -238,7 +241,7 @@ int string2matrix(std::string const rawSudoku, int mat[][SIZE]);
 int writeResults();
 std::string number2words(long num);
 void mapSolutionToGrid(int sudoku[][SIZE]);
-void primaryLoop(int (*activeMatrix)[9], int &totalSolutionsFound);
+void primaryLoop();
 void printGrid(int sudoku[][SIZE]);
 void solvePuzzle(int sudoku[][SIZE]);
 void wrapUp(int totalSolutionsFound);
@@ -248,36 +251,50 @@ void wrapUp(int totalSolutionsFound);
 //=====================================================================//
 int main(int argc, char *argv[]) {
 
-  std::locale our_local(std::cout.getloc(), new separated);
-  std::cout.imbue(our_local);
+  std::locale mylocale("");  // get global locale
+  std::cout.imbue(mylocale); // imbue global locale
 
   getFileNamesFromCommandLine(argc, argv);
 
-  int totalSolutionsFound(0);
   int returnCode(OK);
   std::string defaultPuzzle("00000000000000308500102000000050700000400010009000"
                             "0000500000073002010000000040009");
-  int activeMatrix[SIZE][SIZE];
 
   GlobalData::puzzleStructs.clear();
   if ((returnCode = getPuzzlesFromStorage()) != OK) {
     GlobalData::puzzleStructs.clear();
   }
-  primaryLoop(activeMatrix, totalSolutionsFound);
-  wrapUp(totalSolutionsFound);
+
+  auto start = std::chrono::steady_clock::now();
+  
+  primaryLoop();
+
+  auto end = std::chrono::steady_clock::now();
+  auto duration =
+      std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+  std::cout << "Duration: " << duration.count() << " milliseconds" << std::endl;
+  
   return returnCode;
 }
+
+
 
 //=====================================================================//
 // --- main loop ----------------------------------------------------- //
 //=====================================================================//
-void primaryLoop(int (*activeMatrix)[9], int &totalSolutionsFound) {
+void primaryLoop() {
   int cntr(1);
+  int totalSolutionsFound(0);
+  int activeMatrix[SIZE][SIZE];
 
   for (puzzleStruct &ps : GlobalData::puzzleStructs) {
+
     GlobalData::puzzleStartTime = std::chrono::steady_clock::now();
+    GlobalData::isSolved = false;
+
     GlobalData::currentPuzzleStruct = ps;
     GlobalData::currentPuzzleStruct.solutionStrings.clear();
+    GlobalData::currentPuzzleStruct.state = OK;
 
     string2matrix(GlobalData::currentPuzzleStruct.rawPuzzle, activeMatrix);
     printGrid(activeMatrix);
@@ -290,40 +307,33 @@ void primaryLoop(int (*activeMatrix)[9], int &totalSolutionsFound) {
                          end - GlobalData::puzzleStartTime)
                          .count();
 
-    long tempLong(GlobalData::currentPuzzleStruct.solutionStrings.size());
-    std::string sol1(number2words(tempLong));
+    long tempSolutionCount(
+        GlobalData::currentPuzzleStruct.solutionStrings.size());
+    std::string sol1(number2words(tempSolutionCount));
     sol1 += " solution";
-    sol1 += (tempLong != 1 ? "s" : "");
+    sol1 += (tempSolutionCount != 1 ? "s" : "");
     sol1 += " identified.\n";
-
-    // if (tempLong == 0) {
-    //   sol1 = "No solutions";
-    // } else if (tempLong == 1) {
-    //   sol1 = "One solution";
-    // } else {
-    //   sol1 = number2words(tempLong);
-    //   sol1 += " solutions";
-    // }
-    // sol1 += " identified.\n\n\n";
 
     std::cout << cntr++ << ". Execution time: " << ps.timeToSolve
               << " seconds\n"
               << sol1;
 
-    totalSolutionsFound += tempLong;
+    totalSolutionsFound += tempSolutionCount;
     ps = GlobalData::currentPuzzleStruct;
   }
+  wrapUp(totalSolutionsFound);
 }
 
 //=====================================================================//
-// --- wrao up ------------------------------------------------------- //
+// --- wrap up ------------------------------------------------------- //
 //=====================================================================//
 void wrapUp(int totalSolutionsFound) {
   writeResults();
   std::cout << "\n\n"
             << number2words(GlobalData::puzzleStructs.size())
             << " puzzles processed.\nA total of "
-            << number2words(totalSolutionsFound) << " solutions identified.";
+            << number2words(totalSolutionsFound) << " solutions identified."
+            << std::endl;
 }
 
 //=====================================================================//
@@ -631,9 +641,6 @@ void solvePuzzle(int Sudoku[][SIZE]) {
   BuildLinkedList(matrix);
   TransformListToCurrentGrid(Sudoku);
   findSolution(0);
-  // if (!GlobalData::isSolved) {
-  //   std::cout << "No Solution!" << std::endl;
-  // }
   GlobalData::isSolved = false;
 }
 
@@ -653,7 +660,9 @@ int getPuzzlesFromStorage() {
   // one line one puzzle. line size must equal SIZE_SQUARED or 2SIZE_SQUARED
   // + 1.
   std::ifstream inFile;
-  inFile.open(GlobalData::inFileName.c_str());
+
+  std::string inFilePath(GlobalData::dataPath + GlobalData::inFileName);
+  inFile.open(inFilePath.c_str());
   if (inFile.is_open()) {
     puzzleStruct temp;
     std::string line("");
@@ -662,7 +671,7 @@ int getPuzzlesFromStorage() {
       if (line.size() == GlobalData::expectedCSVlength) { // sudoku,solution
         temp.solutionStrings.push_back(
             line.substr(SIZE_SQUARED + 1, SIZE_SQUARED));
-        line.resize(81);
+        line.resize(SIZE_SQUARED);
       }
       if (line.size() == SIZE_SQUARED) {
         // rawPuzzles.push_back(line);
@@ -769,7 +778,7 @@ int getFileNamesFromCommandLine(int argc, char *argv[]) {
 
     if (arg == "-h" || arg == "--help") {
       // Display help message and exit
-      std::cout << "Assume you namrd the program solve...";
+      std::cout << "Assume you named the program solve...";
       std::cout << "Usage: ./solve <input_file> <output_file>\n";
       return 0;
     } else {
