@@ -126,11 +126,14 @@ int main(int argc, char* argv[]) {
   }
 
   sudoku::writeResults(outFileName, puzzles);
+  const long puzzleCount = static_cast<long>(puzzles.size());
   std::cout << "\n\n"
-            << sudoku::numberToWords(static_cast<long>(puzzles.size()))
-            << " puzzles processed.\nA total of "
-            << sudoku::numberToWords(totalSolutionsFound)
-            << " solutions identified.\n";
+            << sudoku::numberToWords(puzzleCount)
+            << (puzzleCount == 1 ? " puzzle processed.\n"
+                                 : " puzzles processed.\n")
+            << "A total of " << sudoku::numberToWords(totalSolutionsFound)
+            << (totalSolutionsFound == 1 ? " solution identified.\n"
+                                         : " solutions identified.\n");
 
   const auto end = std::chrono::steady_clock::now();
   const auto duration =
