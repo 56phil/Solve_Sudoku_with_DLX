@@ -101,6 +101,7 @@ tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
 tests/check_timeout.cmake       CTest driver for the timeout marker and summary
 tests/check_failed_load.cmake   CTest driver for a failed load
 r1c.txt, r5M.txt                Tracked puzzle corpora
+CHANGELOG.md                    Release notes
 CMakeLists.txt, CMakePresets.json
 .clang-format, .clang-tidy, .editorconfig
 .github/workflows/ci.yml        Continuous integration
