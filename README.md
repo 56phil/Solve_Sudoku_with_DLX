@@ -129,6 +129,12 @@ Release notes live in [CHANGELOG.md](CHANGELOG.md); the tagged releases are on
 
 Send me a pull request. I ask that you please reach out first. Thank you.
 
+Every change reaches `main` through a pull request and is squash-merged: `main`
+is protected and requires the `clang`, `gcc` and `sanitizers` checks to pass.
+Release commits take the same path — bump the version in `CMakeLists.txt`, add a
+dated `CHANGELOG.md` section, merge — and only then is the merge commit tagged
+`vX.Y.Z` and published as a GitHub release built from that section.
+
 ## License
 
 ### Creative Commons Zero v1.0 Universal
