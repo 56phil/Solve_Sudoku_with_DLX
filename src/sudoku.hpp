@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -23,12 +24,18 @@ struct Puzzle {
   std::string rawPuzzle;
   std::vector<std::string> solutions;
   double timeToSolve = 0.0;
+  // True when the search stopped at the time limit, so `solutions` is partial
+  // and may be empty on a puzzle that does have answers.
+  bool timedOut = false;
 };
 
 struct SolveOptions {
   // Upper bound on the search. A non-positive duration means "no limit".
   std::chrono::steady_clock::duration timeLimit =
       std::chrono::milliseconds(2500);
+  // Upper bound on the solutions kept per puzzle. Zero keeps none; the default
+  // enumerates every solution.
+  std::size_t maxSolutions = static_cast<std::size_t>(-1);
 };
 
 struct SolveResult {
@@ -69,8 +76,9 @@ std::string numberToWords(long number);
 Status loadPuzzles(const std::string& path, int expectedCsvLength,
                    std::vector<Puzzle>& puzzles);
 
-// Writes each puzzle followed by its solutions. Returns mat2strErr when the
-// file cannot be opened.
+// Writes each puzzle followed by its solutions, then the marker line
+// "# time limit exceeded" for a puzzle whose search was cut off. Returns
+// mat2strErr when the file cannot be opened.
 Status writeResults(const std::string& path,
                     const std::vector<Puzzle>& puzzles);
 

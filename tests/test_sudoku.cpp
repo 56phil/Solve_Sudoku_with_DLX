@@ -153,6 +153,17 @@ TEST_CASE("an ambiguous puzzle has two solutions", "[solve]") {
         solutions.end());
 }
 
+TEST_CASE("a solution limit stops the Sudoku search", "[solve]") {
+  sudoku::SolveOptions options;
+  options.timeLimit = std::chrono::seconds(10);
+  options.maxSolutions = 1;
+
+  const sudoku::SolveResult result = sudoku::solve(kAmbiguousPuzzle, options);
+  REQUIRE(result.solutions.size() == 1);
+  CHECK_FALSE(result.timedOut);
+  CHECK(isValidSolution(result.solutions.front()));
+}
+
 TEST_CASE("contradictory clues have no solutions", "[solve]") {
   sudoku::Grid solved = {};
   REQUIRE(sudoku::parsePuzzle(kSolution, solved));
@@ -249,6 +260,39 @@ TEST_CASE("writeResults round trips puzzles and solutions", "[io]") {
 
   CHECK(sudoku::writeResults((directory / "missing" / "out.txt").string(),
                              puzzles) == sudoku::mat2strErr);
+
+  fs::remove_all(directory);
+}
+
+TEST_CASE("writeResults marks a puzzle cut off by the time limit", "[io]") {
+  const fs::path directory =
+      fs::temp_directory_path() / "sudoku_dlx_test_timeout";
+  fs::remove_all(directory);
+  fs::create_directories(directory);
+  const fs::path file = directory / "results.txt";
+
+  sudoku::Puzzle solvedPuzzle;
+  solvedPuzzle.rawPuzzle = kPuzzle;
+  solvedPuzzle.solutions = {kSolution};
+
+  sudoku::Puzzle cutOffPuzzle;
+  cutOffPuzzle.rawPuzzle = kAmbiguousPuzzle;
+  cutOffPuzzle.timedOut = true;
+
+  const std::vector<sudoku::Puzzle> written = {solvedPuzzle, cutOffPuzzle};
+  REQUIRE(sudoku::writeResults(file.string(), written) == sudoku::OK);
+
+  std::ifstream in(file);
+  std::vector<std::string> lines;
+  std::string line;
+  while (std::getline(in, line)) {
+    lines.push_back(line);
+  }
+  REQUIRE(lines.size() == 4);
+  CHECK(lines[0] == kPuzzle);
+  CHECK(lines[1] == kSolution);
+  CHECK(lines[2] == kAmbiguousPuzzle);
+  CHECK(lines[3] == "# time limit exceeded");
 
   fs::remove_all(directory);
 }
