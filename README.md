@@ -28,8 +28,14 @@ are looked up under the data path configured as `kDataPath` in `src/main.cpp`,
 so change that path to one that works for you. Absolute input paths are used as
 given.
 
-Be advised that lines 13 and 14 of `puzzles.txt` will cause the program to search
-for solutions until the cows come home. They are included in case somebody is
+The 729-row exact-cover matrix is built once per process and reused for every
+puzzle. Puzzles whose clues contradict one another (a value repeated in a row,
+column or box) have no solution: they are reported with zero solutions instead
+of being searched.
+
+Be advised that lines 13 and 14 of `puzzles.txt` are far harder than the rest:
+each runs until the per-puzzle limit `kPuzzleTimeLimit` in `src/main.cpp` (2.5
+seconds by default) cuts the search off. They are included in case somebody is
 bored. ;<)
 
 ## Requirements
@@ -59,9 +65,10 @@ ctest --preset debug
 ```
 
 The test binary `sudoku_tests` covers the exact-cover solver on small
-constructed matrices, puzzle parsing and formatting helpers, and solution counts
-for a uniquely solvable puzzle and a two-solution puzzle. The tests do not read
-the external puzzle files.
+constructed matrices, puzzle parsing and formatting helpers, solution counts for
+a uniquely solvable puzzle and a two-solution puzzle, and rejection of puzzles
+whose clues contradict one another. The tests do not read the external puzzle
+files.
 
 ## Tooling
 
@@ -81,7 +88,7 @@ check formatting and run clang-tidy.
 
 ```
 src/dlx.hpp, src/dlx.cpp        Generic Algorithm X (dancing links) solver
-src/sudoku.hpp, src/sudoku.cpp  Sudoku exact-cover model, I/O and formatting
+src/sudoku.hpp, src/sudoku.cpp  Sudoku model: cached matrix, clue checks, I/O
 src/main.cpp                    Command line front end
 tests/test_dlx.cpp              Exact-cover solver tests
 tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
