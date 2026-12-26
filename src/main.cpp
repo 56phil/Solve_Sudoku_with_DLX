@@ -97,7 +97,7 @@ int main(int argc, char* argv[]) {
     options.timeLimit = kPuzzleTimeLimit;
     const sudoku::SolveResult result = sudoku::solveGrid(grid, options);
     if (result.timedOut) {
-      std::cerr << "Time limit exceded.\n";
+      std::cerr << "Time limit exceeded.\n";
     }
 
     for (const std::string& digits : result.solutions) {
