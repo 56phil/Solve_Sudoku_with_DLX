@@ -1,0 +1,79 @@
+#pragma once
+
+#include <chrono>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace sudoku {
+
+constexpr int kSize = 9;
+constexpr int kBox = 3;
+constexpr int kCells = kSize * kSize;
+
+using Grid = int[kSize][kSize]; // NOLINT(modernize-avoid-c-arrays)
+
+enum Status : std::uint8_t {
+  OK = 0,
+  fileOpenError,
+  rawPuzzleSizeError,
+  mat2strErr,
+  str2matErr,
+  noSolution,
+};
+
+struct Puzzle {
+  std::string rawPuzzle;
+  std::vector<std::string> solutions;
+  double timeToSolve = 0.0;
+  Status state = OK;
+};
+
+struct SolveOptions {
+  // Upper bound on the search. A non-positive duration means "no limit".
+  std::chrono::steady_clock::duration timeLimit =
+      std::chrono::milliseconds(2500);
+};
+
+struct SolveResult {
+  // Solved grids as 81-digit strings, in discovery order.
+  std::vector<std::string> solutions;
+  bool timedOut = false;
+};
+
+// Parses an 81-character string of digits ('0' for a blank) into `grid`.
+// Returns false when the length is wrong or a character is not a digit.
+bool parsePuzzle(const std::string& rawPuzzle, Grid grid);
+
+// 81-digit (or fewer, for partially filled grids) representation of a grid.
+std::string gridToDigits(const Grid grid);
+
+// Renders a grid exactly as the solver prints it, including the closing blank
+// line.
+std::string formatGrid(const Grid grid);
+
+// True when the string holds no '0' digit.
+bool isSolution(const std::string& digits);
+
+// Solves an already parsed puzzle.
+SolveResult solveGrid(const Grid grid, SolveOptions options = {});
+
+// Solves an 81-digit puzzle string. Returns an empty result when the string is
+// malformed.
+SolveResult solve(const std::string& rawPuzzle, SolveOptions options = {});
+
+// English words for a non-negative integer: 0 -> "Zero", 21 -> "Twenty One".
+std::string numberToWords(long number);
+
+// Reads puzzles from `path`, one 81-digit puzzle per line. Lines that are
+// `expectedCsvLength` characters long are treated as "puzzle,solution" and only
+// the puzzle is kept. Returns fileOpenError when the file cannot be opened.
+Status loadPuzzles(const std::string& path, int expectedCsvLength,
+                   std::vector<Puzzle>& puzzles);
+
+// Writes each puzzle followed by its solutions. Returns mat2strErr when the
+// file cannot be opened.
+Status writeResults(const std::string& path,
+                    const std::vector<Puzzle>& puzzles);
+
+} // namespace sudoku

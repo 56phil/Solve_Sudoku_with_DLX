@@ -3,23 +3,91 @@
 ## Table of Contents
 
 - [Description](#description)
-- [Installation](#installation)
-- [Usage](#usage)
+- [Requirements](#requirements)
+- [Build and run](#build-and-run)
+- [Tests](#tests)
+- [Tooling](#tooling)
+- [Continuous integration](#continuous-integration)
+- [Project layout](#project-layout)
 - [Contributing](#contributing)
 - [License](#license)
 - [Acknowledgements](#acknowledgements)
 
 ## Description
 
-This is a C++ implementation of Donald Knuth's Algorithm DLX which enumerates all solutions to an exact cover problem. It is used to solve Sudoku puzzles.
+This is a C++ implementation of Donald Knuth's Algorithm DLX which enumerates
+all solutions to an exact cover problem. It is used to solve Sudoku puzzles.
 
-## Installation
+Puzzles are read from a data file, one 81-digit line each (`0` marks a blank
+cell). A 163-character `puzzle,solution` line is also accepted; only the puzzle
+is used. Every solution is written to STDOUT and, when an output file is named,
+to that file. Error messages go to STDERR.
 
-Change the file locations in the global variable area (around line 215) to something that works for you and compile the source then put the input file (puzzles.txt) and the executable in your storage device. 
+The puzzle data files are external to this repository. Relative input file names
+are looked up under the data path configured as `kDataPath` in `src/main.cpp`,
+so change that path to one that works for you. Absolute input paths are used as
+given.
 
-## Usage
+Be advised that lines 13 and 14 of `puzzles.txt` will cause the program to search
+for solutions until the cows come home. They are included in case somebody is
+bored. ;<)
 
-This is a CLI program with no input parameters. The original and any solutions go to STDOUT, Error messages go to STDERR. Be advised that lines 13 and 14 of puzzles will cause the program to search for solutions until the cows come home. I included them in case somebody is bored. ;<) 
+## Requirements
+
+- CMake 3.20 or newer
+- A C++17 compiler (Clang or GCC)
+- Ninja (for the provided presets)
+- Catch2 v3 is optional: when it is not installed, CMake fetches v3.8.1
+- clang-format 23 and clang-tidy for the `format-check` and `tidy` targets
+
+## Build and run
+
+```sh
+cmake --preset release
+cmake --build --preset release
+./build/release/solve [input_file [output_file]]
+```
+
+The `debug`, `release`, `asan` (AddressSanitizer + UBSan) and `ci` (release with
+warnings as errors) presets are defined in `CMakePresets.json`. `--help` prints
+the command line usage.
+
+## Tests
+
+```sh
+ctest --preset debug
+```
+
+The test binary `sudoku_tests` covers the exact-cover solver on small
+constructed matrices, puzzle parsing and formatting helpers, and solution counts
+for a uniquely solvable puzzle and a two-solution puzzle. The tests do not read
+the external puzzle files.
+
+## Tooling
+
+```sh
+cmake --build --preset debug --target format        # apply clang-format
+cmake --build --preset debug --target format-check  # verify formatting
+cmake --build --preset debug --target tidy          # run clang-tidy
+```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request on
+`ubuntu-latest`: configure the `ci` preset with `clang++`, build, run `ctest`,
+check formatting and run clang-tidy.
+
+## Project layout
+
+```
+src/dlx.hpp, src/dlx.cpp        Generic Algorithm X (dancing links) solver
+src/sudoku.hpp, src/sudoku.cpp  Sudoku exact-cover model, I/O and formatting
+src/main.cpp                    Command line front end
+tests/test_dlx.cpp              Exact-cover solver tests
+tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
+CMakeLists.txt, CMakePresets.json
+.clang-format, .clang-tidy, .editorconfig
+```
 
 ## Contributing
 
@@ -29,8 +97,13 @@ Send me a pull request. I ask that you please reach out first. Thank you.
 
 ### Creative Commons Zero v1.0 Universal
 
-The Creative Commons CC0 Public Domain Dedication waives copyright interest in a work you've created and dedicates it to the world-wide public domain. Use CC0 to opt out of copyright entirely and ensure your work has the widest reach. As with the Unlicense and typical software licenses, CC0 disclaims warranties. CC0 is very similar to the Unlicense.
+The Creative Commons CC0 Public Domain Dedication waives copyright interest in a
+work you've created and dedicates it to the world-wide public domain. Use CC0 to
+opt out of copyright entirely and ensure it has the widest reach. As with the
+Unlicense and typical software licenses, CC0 disclaims warranties. CC0 is very
+similar to the Unlicense.
 
 ## Acknowledgements
+
 * Dr Knuth's *Dancing Links* Paper: http://www.ocf.berkeley.edu/~jchu/publicportal/sudoku/0011047.pdf
 * Jonathan Chu's detailed explanation on turning a Sudoku grid into an exact cover problem: https://www.ocf.berkeley.edu/~jchu/publicportal/sudoku/sudoku.paper.html

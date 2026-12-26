@@ -1,35 +1,21 @@
-# Prerequisites
-*.d
+# Build output
+/build/
+/compile_commands.json
+/.cache/
+.DS_Store
 
-# Compiled Object files
-*.slo
-*.lo
+# Compiled artifacts
+/solve
 *.o
 *.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
+*.d
+*.dSYM/
 *.out
-*.app
+*.exe
+*.dylib
+*.so
+*.a
 
-# Text files
-*.txt 
+# Puzzle data files are external and not part of the repository
+*.txt
+!CMakeLists.txt
