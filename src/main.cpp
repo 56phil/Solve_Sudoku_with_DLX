@@ -61,9 +61,15 @@ void printUsage(std::ostream& out, const char* program) {
       << "  --max-solutions <n> stop a puzzle after n solutions\n"
       << "  --first             same as --max-solutions 1\n"
       << "\n"
-      << "An output file holds each puzzle, its solutions and, for a puzzle "
-         "cut\n"
-      << "off by the time limit, the marker line \"# time limit exceeded\".\n";
+      << "Grids are labelled: \"puzzle:\" for the input line, \"solution "
+         "<n>:\"\n"
+      << "for each answer. An output file holds each puzzle and its "
+         "solutions,\n"
+      << "plus a marker line for a puzzle with none: \"# time limit "
+         "exceeded\"\n"
+      << "when the search was cut off, \"# contradictory clues\" when the "
+         "grid\n"
+      << "was rejected.\n";
 }
 
 } // namespace
@@ -154,21 +160,32 @@ int main(int argc, char* argv[]) {
     if (!sudoku::parsePuzzle(puzzle.rawPuzzle, grid)) {
       continue;
     }
-    std::cout << sudoku::formatGrid(grid);
+    // The grid of the input line and the grid of a solution are both printed in
+    // the boxed layout, so each one is labelled: a complete, contradictory line
+    // read back from an old results file must not pass for one of our answers.
+    std::cout << "puzzle:\n" << sudoku::formatGrid(grid);
 
     const sudoku::SolveResult result = sudoku::solveGrid(grid, options);
-    if (result.timedOut) {
+    if (result.contradictoryClues) {
+      std::cerr << "Contradictory clues: no solution.\n";
+    } else if (result.timedOut) {
       std::cerr << "Time limit exceeded.\n";
     }
 
+    int solutionNumber = 1;
     for (const std::string& digits : result.solutions) {
+      if (digits == puzzle.rawPuzzle) {
+        continue; // already shown as the puzzle grid above
+      }
       sudoku::Grid solved = {};
       sudoku::parsePuzzle(digits, solved);
-      std::cout << sudoku::formatGrid(solved);
+      std::cout << "solution " << solutionNumber++ << ":\n"
+                << sudoku::formatGrid(solved);
     }
 
     puzzle.solutions = result.solutions;
     puzzle.timedOut = result.timedOut;
+    puzzle.contradictoryClues = result.contradictoryClues;
     const auto puzzleEnd = std::chrono::steady_clock::now();
     puzzle.timeToSolve =
         std::chrono::duration_cast<std::chrono::duration<double>>(puzzleEnd -

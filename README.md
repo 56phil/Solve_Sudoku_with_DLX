@@ -37,7 +37,14 @@ The search for each puzzle is bounded by `--time-limit <ms>` (2.5 seconds by
 default, `0` for no limit) and `--max-solutions <n>` (every solution by default;
 `--first` means n = 1). A puzzle the time limit cut off is followed by the
 marker line `# time limit exceeded` and counted in the summary, so a puzzle with
-no solution never looks like one the solver gave up on.
+no solution never looks like one the solver gave up on. A puzzle that arrives
+already complete is written once: it is its own solution.
+
+Grids are labelled on the terminal: `puzzle:` for the input line and
+`solution <n>:` for each answer, so a complete grid read back from an old
+results file cannot pass for one of ours. A grid whose clues contradict one
+another is rejected with `Contradictory clues: no solution.` on STDERR and the
+marker line `# contradictory clues` in the results file.
 
 ## Requirements
 
@@ -69,12 +76,13 @@ ctest --preset debug
 The test binary `sudoku_tests` covers the exact-cover solver on small
 constructed matrices, puzzle parsing and formatting helpers, solution counts for
 a uniquely solvable puzzle and a two-solution puzzle, the per-puzzle solution
-limit, rejection of puzzles whose clues contradict one another, and the timeout
-marker in the results file. Ten further ctest cases drive the `solve` binary
-itself: `--help`, an unknown option, a relative input path, a missing input
-file — with and without an output file, which must then stay unwritten —
-`--first`, `--time-limit 0`, a reported timeout, and rejection of a bad
-`--time-limit` and a bad `--max-solutions`.
+limit, rejection of puzzles whose clues contradict one another, and the results
+file: both markers and a solved grid written once. Twelve further ctest cases
+drive the `solve` binary itself: `--help`, an unknown option, a relative input
+path, a missing input file — with and without an output file, which must then
+stay unwritten — `--first`, `--time-limit 0`, a reported timeout, contradictory
+clues, a solved grid written once, and rejection of a bad `--time-limit` and a
+bad `--max-solutions`.
 
 ## Tooling
 
@@ -100,6 +108,7 @@ tests/test_dlx.cpp              Exact-cover solver tests
 tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
 tests/check_timeout.cmake       CTest driver for the timeout marker and summary
 tests/check_failed_load.cmake   CTest driver for a failed load
+tests/check_no_repeated_grid.cmake  CTest driver for a solved input grid
 r1c.txt, r5M.txt                Tracked puzzle corpora
 CHANGELOG.md                    Release notes
 CMakeLists.txt, CMakePresets.json

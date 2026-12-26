@@ -27,6 +27,8 @@ struct Puzzle {
   // True when the search stopped at the time limit, so `solutions` is partial
   // and may be empty on a puzzle that does have answers.
   bool timedOut = false;
+  // True when the clues contradict one another, so there is nothing to solve.
+  bool contradictoryClues = false;
 };
 
 struct SolveOptions {
@@ -42,6 +44,9 @@ struct SolveResult {
   // Solved grids as 81-digit strings, in discovery order.
   std::vector<std::string> solutions;
   bool timedOut = false;
+  // True when the clues contradict one another, so the grid was rejected
+  // before any search took place.
+  bool contradictoryClues = false;
 };
 
 // Parses an 81-character string of digits ('0' for a blank) into `grid`.
@@ -76,9 +81,10 @@ std::string numberToWords(long number);
 Status loadPuzzles(const std::string& path, int expectedCsvLength,
                    std::vector<Puzzle>& puzzles);
 
-// Writes each puzzle followed by its solutions, then the marker line
-// "# time limit exceeded" for a puzzle whose search was cut off. Returns
-// mat2strErr when the file cannot be opened.
+// Writes each puzzle followed by its solutions, then a marker line when a
+// puzzle has none: "# time limit exceeded" for a search that was cut off,
+// "# contradictory clues" for a grid the solver rejects. Returns mat2strErr
+// when the file cannot be opened.
 Status writeResults(const std::string& path,
                     const std::vector<Puzzle>& puzzles);
 

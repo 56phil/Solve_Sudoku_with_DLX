@@ -82,6 +82,29 @@ if(BUILD_TESTING)
   add_test(NAME cli_missing_input COMMAND solve)
   set_tests_properties(cli_missing_input PROPERTIES WILL_FAIL TRUE)
 
+  # Fixture grids, written at configure time so the tests need no data files.
+  #
+  # An empty grid has 6.67e21 solutions: with --first it yields one, and with a
+  # 1 ms limit its search cannot finish.
+  set(EMPTY_GRID_FILE ${CMAKE_CURRENT_BINARY_DIR}/empty_grid.txt)
+  file(WRITE ${EMPTY_GRID_FILE}
+    "000000000000000000000000000000000000000000000000000000000000000000000000000000000\n")
+
+  # A grid that is already complete, so it is its own solution.
+  set(SOLVED_GRID_FILE ${CMAKE_CURRENT_BINARY_DIR}/solved_grid.txt)
+  file(WRITE ${SOLVED_GRID_FILE}
+    "534678912672195348198342567859761423426853791713924856961537284287419635345286179\n")
+
+  # A grid whose clues contradict one another: two 8s in the last row and
+  # column.
+  set(CONTRADICTORY_GRID_FILE ${CMAKE_CURRENT_BINARY_DIR}/contradictory_grid.txt)
+  file(WRITE ${CONTRADICTORY_GRID_FILE}
+    "534678912672195348198342567859761423426853791713924856961537284287419635345286178\n")
+
+  add_test(NAME cli_contradictory_clues COMMAND solve ${CONTRADICTORY_GRID_FILE})
+  set_tests_properties(cli_contradictory_clues PROPERTIES
+    PASS_REGULAR_EXPRESSION "Contradictory clues")
+
   add_test(NAME cli_failed_load_writes_no_file
     COMMAND ${CMAKE_COMMAND}
       -DSOLVE=$<TARGET_FILE:solve>
@@ -89,11 +112,12 @@ if(BUILD_TESTING)
       -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/failed_load_results.txt
       -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_failed_load.cmake)
 
-  # An empty grid has 6.67e21 solutions: with --first it yields one, and with a
-  # 1 ms limit its search cannot finish.
-  set(EMPTY_GRID_FILE ${CMAKE_CURRENT_BINARY_DIR}/empty_grid.txt)
-  file(WRITE ${EMPTY_GRID_FILE}
-    "000000000000000000000000000000000000000000000000000000000000000000000000000000000\n")
+  add_test(NAME cli_solved_grid_not_repeated
+    COMMAND ${CMAKE_COMMAND}
+      -DSOLVE=$<TARGET_FILE:solve>
+      -DINPUT=${SOLVED_GRID_FILE}
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/solved_results.txt
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_no_repeated_grid.cmake)
 
   add_test(NAME cli_first_solution COMMAND solve --first ${EMPTY_GRID_FILE})
   set_tests_properties(cli_first_solution PROPERTIES

@@ -3,6 +3,22 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Printed grids are labelled `puzzle:` and `solution <n>:`; a complete grid read
+  back from an old results file used to pass for an answer.
+
+### Fixed
+
+- A puzzle that arrives already complete was written twice: once as the puzzle
+  and once as its solution. It is now written once, and the solution grid is no
+  longer printed a second time.
+- A grid whose clues contradict one another is reported as `Contradictory
+  clues: no solution.` and marked `# contradictory clues` in the results file
+  instead of quietly producing zero solutions.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
