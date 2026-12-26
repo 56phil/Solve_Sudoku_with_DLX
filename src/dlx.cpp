@@ -18,7 +18,6 @@ Solver::Solver(int columnCount) : columnCount_(columnCount) {
     columns_.push_back(column);
   }
   root_->left = previous;
-  chosen_.assign(static_cast<std::size_t>(columnCount) + 1, nullptr);
 }
 
 Solver::Node* Solver::newNode() {
@@ -33,8 +32,17 @@ Solver::Node* Solver::newNode() {
 }
 
 int Solver::addRow(const std::vector<int>& columns) {
+  ownedRows_.push_back(columns);
+  return addRowColumns(ownedRows_.back());
+}
+
+int Solver::addRowBorrowed(const std::vector<int>& columns) {
+  return addRowColumns(columns);
+}
+
+int Solver::addRowColumns(const std::vector<int>& columns) {
   const int row = static_cast<int>(rows_.size());
-  rows_.push_back(columns);
+  rows_.push_back(&columns);
 
   Node* first = nullptr;
   for (int columnIndex : columns) {
@@ -66,7 +74,7 @@ int Solver::addRow(const std::vector<int>& columns) {
 
 void Solver::fixRow(int row) {
   fixedRows_.push_back(row);
-  for (int columnIndex : rows_[static_cast<std::size_t>(row)]) {
+  for (int columnIndex : *rows_[static_cast<std::size_t>(row)]) {
     cover(columns_[static_cast<std::size_t>(columnIndex)]);
   }
 }
@@ -102,11 +110,15 @@ void Solver::record() {
   solutions_.push_back(std::move(solution));
 }
 
-void Solver::search(int depth) {
-  if (Clock::now() > deadline_) {
-    timedOut_ = true;
-    return;
+void Solver::search() {
+  if (nodesUntilClockCheck_ == 0) {
+    nodesUntilClockCheck_ = kClockCheckInterval;
+    if (Clock::now() > deadline_) {
+      timedOut_ = true;
+      return;
+    }
   }
+  --nodesUntilClockCheck_;
   if (solutions_.size() >= maxSolutions_) {
     return;
   }
@@ -126,20 +138,18 @@ void Solver::search(int depth) {
   cover(column);
   for (Node* rowNode = column->down; rowNode != column;
        rowNode = rowNode->down) {
-    chosen_[static_cast<std::size_t>(depth)] = rowNode;
     current_.push_back(rowNode->row);
 
     for (Node* node = rowNode->right; node != rowNode; node = node->right) {
       cover(node->head);
     }
 
-    search(depth + 1);
+    search();
 
     for (Node* node = rowNode->left; node != rowNode; node = node->left) {
       uncover(node->head);
     }
     current_.pop_back();
-    chosen_[static_cast<std::size_t>(depth)] = nullptr;
 
     if (timedOut_ || solutions_.size() >= maxSolutions_) {
       break;
@@ -155,8 +165,9 @@ std::vector<std::vector<int>> Solver::solve(std::size_t maxSolutions,
   timedOut_ = false;
   maxSolutions_ = maxSolutions;
   deadline_ = deadline;
+  nodesUntilClockCheck_ = 0;
 
-  search(0);
+  search();
 
   deadline_ = Clock::time_point::max();
   maxSolutions_ = 0;

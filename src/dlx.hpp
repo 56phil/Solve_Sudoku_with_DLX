@@ -28,9 +28,14 @@ public:
     return columnCount_;
   }
 
-  // Adds a row covering the given 0-based column indices. The indices must be
-  // distinct and in range. Returns the row index.
+  // Adds a row covering the given 0-based column indices, copying the list. The
+  // indices must be distinct and in range. Returns the row index.
   int addRow(const std::vector<int>& columns);
+
+  // Same as `addRow` without the copy: the solver keeps a pointer to `columns`.
+  // The caller must keep `columns` alive and unchanged for as long as it calls
+  // `fixRow` or `solve` on this solver. Never pass a temporary.
+  int addRowBorrowed(const std::vector<int>& columns);
 
   // Forces `row` into every solution by covering its columns before the
   // search starts, as the clues of a Sudoku do.
@@ -49,6 +54,10 @@ public:
   }
 
 private:
+  // The deadline is sampled once every this many search nodes: a clock read
+  // costs more than a node visit, so checking it per node dominates the search.
+  static constexpr int kClockCheckInterval = 1024;
+
   struct Node {
     Node* left = nullptr;
     Node* right = nullptr;
@@ -60,22 +69,24 @@ private:
   };
 
   Node* newNode();
+  int addRowColumns(const std::vector<int>& columns);
   void cover(Node* column);
   void uncover(Node* column);
-  void search(int depth);
+  void search();
   void record();
 
   int columnCount_;
   std::deque<Node> nodes_;
   Node* root_ = nullptr;
   std::vector<Node*> columns_;
-  std::vector<std::vector<int>> rows_;
+  std::deque<std::vector<int>> ownedRows_;
+  std::vector<const std::vector<int>*> rows_;
   std::vector<int> fixedRows_;
-  std::vector<Node*> chosen_;
   std::vector<int> current_;
   std::vector<std::vector<int>> solutions_;
   std::size_t maxSolutions_ = 0;
   Clock::time_point deadline_ = Clock::time_point::max();
+  int nodesUntilClockCheck_ = 0;
   bool timedOut_ = false;
 };
 

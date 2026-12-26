@@ -206,7 +206,7 @@ bool isSolution(const std::string& digits) {
 SolveResult solveGrid(const Grid grid, SolveOptions options) {
   dlx::Solver solver(kColCount);
   for (const std::vector<int>& columns : placementRows()) {
-    solver.addRow(columns);
+    solver.addRowBorrowed(columns);
   }
 
   for (int row = 0; row < kSize; ++row) {
