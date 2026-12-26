@@ -1,5 +1,7 @@
 # DLX Sudoku Solver
 
+[![ci](https://github.com/56phil/Solve_Sudoku_with_DLX/actions/workflows/ci.yml/badge.svg)](https://github.com/56phil/Solve_Sudoku_with_DLX/actions/workflows/ci.yml)
+
 ## Table of Contents
 
 - [Description](#description)
@@ -9,6 +11,7 @@
 - [Tooling](#tooling)
 - [Continuous integration](#continuous-integration)
 - [Project layout](#project-layout)
+- [Changelog](#changelog)
 - [Contributing](#contributing)
 - [License](#license)
 - [Acknowledgements](#acknowledgements)
@@ -116,6 +119,11 @@ CMakeLists.txt, CMakePresets.json
 .github/workflows/ci.yml        Continuous integration
 .claude/                        Git guardrail hooks
 ```
+
+## Changelog
+
+Release notes live in [CHANGELOG.md](CHANGELOG.md); the tagged releases are on
+[GitHub](https://github.com/56phil/Solve_Sudoku_with_DLX/releases).
 
 ## Contributing
 
