@@ -12,6 +12,7 @@
 
 #include <chrono>
 #include <iostream>
+#include <limits>
 #include <locale>
 #include <string>
 #include <vector>
@@ -20,17 +21,49 @@ namespace {
 
 // Data files live wherever the caller keeps them: paths are used as given, so
 // relative names resolve from the current working directory.
-constexpr int kExpectedCsvLength = 163; // 81 digits + ',' + 81 digits
-constexpr auto kPuzzleTimeLimit = std::chrono::milliseconds(2500);
+constexpr int kExpectedCsvLength = 163;           // 81 digits + ',' + 81 digits
+constexpr long long kMaxTimeLimitMs = 86'400'000; // one day
+
+// Parses a non-negative decimal integer no greater than `limit`.
+bool parseInteger(const char* text, long long limit, long long& value) {
+  if (text == nullptr || text[0] == '\0') {
+    return false;
+  }
+  long long parsed = 0;
+  for (const char* digitText = text; *digitText != '\0'; ++digitText) {
+    if (*digitText < '0' || *digitText > '9') {
+      return false;
+    }
+    const long long digit = *digitText - '0';
+    if (parsed > (limit - digit) / 10) {
+      return false; // would exceed `limit`
+    }
+    parsed = parsed * 10 + digit;
+  }
+  value = parsed;
+  return true;
+}
 
 void printUsage(std::ostream& out, const char* program) {
-  out << "Usage: " << program << " [--help] input_file [output_file]\n"
+  out << "Usage: " << program
+      << " [--help] [--time-limit <ms>] [--max-solutions <n> | --first]\n"
+      << "       input_file [output_file]\n"
       << "\n"
       << "Solves every Sudoku in input_file with Knuth's Algorithm DLX.\n"
       << "Puzzles are one 81-digit line each; a 163-character\n"
       << "\"puzzle,solution\" line is accepted and only the puzzle is kept.\n"
       << "Paths are used as given: a relative input_file resolves from the\n"
-      << "current working directory.\n";
+      << "current working directory.\n"
+      << "\n"
+      << "  --time-limit <ms>   per-puzzle limit in milliseconds, 0 for no\n"
+      << "                      limit (default 2500, at most "
+      << kMaxTimeLimitMs << ")\n"
+      << "  --max-solutions <n> stop a puzzle after n solutions\n"
+      << "  --first             same as --max-solutions 1\n"
+      << "\n"
+      << "An output file holds each puzzle, its solutions and, for a puzzle "
+         "cut\n"
+      << "off by the time limit, the marker line \"# time limit exceeded\".\n";
 }
 
 } // namespace
@@ -41,12 +74,40 @@ int main(int argc, char* argv[]) {
 
   std::string inFileName;
   std::string outFileName;
+  sudoku::SolveOptions options;
 
   for (int i = 1; i < argc; ++i) {
     const std::string arg(argv[i]);
     if (arg == "-h" || arg == "--help") {
       printUsage(std::cout, argv[0]);
       return sudoku::OK;
+    }
+    if (arg == "--time-limit") {
+      long long milliseconds = 0;
+      if (i + 1 >= argc ||
+          !parseInteger(argv[i + 1], kMaxTimeLimitMs, milliseconds)) {
+        std::cerr << "--time-limit needs a number of milliseconds from 0 to "
+                  << kMaxTimeLimitMs << ".\n";
+        return 2;
+      }
+      ++i;
+      options.timeLimit = std::chrono::milliseconds(milliseconds);
+      continue;
+    }
+    if (arg == "--max-solutions" || arg == "--first") {
+      long long count = 1;
+      if (arg == "--max-solutions") {
+        if (i + 1 >= argc ||
+            !parseInteger(argv[i + 1], std::numeric_limits<long long>::max(),
+                          count) ||
+            count < 1) {
+          std::cerr << "--max-solutions needs a positive number.\n";
+          return 2;
+        }
+        ++i;
+      }
+      options.maxSolutions = static_cast<std::size_t>(count);
+      continue;
     }
     if (!arg.empty() && arg.front() == '-' && arg != "-") {
       std::cerr << "Unknown option: " << arg << '\n';
@@ -81,6 +142,7 @@ int main(int argc, char* argv[]) {
 
   int counter = 1;
   int totalSolutionsFound = 0;
+  int puzzlesTimedOut = 0;
   for (sudoku::Puzzle& puzzle : puzzles) {
     const auto puzzleStart = std::chrono::steady_clock::now();
 
@@ -90,8 +152,6 @@ int main(int argc, char* argv[]) {
     }
     std::cout << sudoku::formatGrid(grid);
 
-    sudoku::SolveOptions options;
-    options.timeLimit = kPuzzleTimeLimit;
     const sudoku::SolveResult result = sudoku::solveGrid(grid, options);
     if (result.timedOut) {
       std::cerr << "Time limit exceeded.\n";
@@ -104,6 +164,7 @@ int main(int argc, char* argv[]) {
     }
 
     puzzle.solutions = result.solutions;
+    puzzle.timedOut = result.timedOut;
     const auto puzzleEnd = std::chrono::steady_clock::now();
     puzzle.timeToSolve =
         std::chrono::duration_cast<std::chrono::duration<double>>(puzzleEnd -
@@ -121,6 +182,9 @@ int main(int argc, char* argv[]) {
               << sol1;
 
     totalSolutionsFound += static_cast<int>(result.solutions.size());
+    if (result.timedOut) {
+      ++puzzlesTimedOut;
+    }
   }
 
   if (!outFileName.empty() &&
@@ -136,6 +200,11 @@ int main(int argc, char* argv[]) {
             << "A total of " << sudoku::numberToWords(totalSolutionsFound)
             << (totalSolutionsFound == 1 ? " solution identified.\n"
                                          : " solutions identified.\n");
+  if (puzzlesTimedOut > 0) {
+    std::cout << sudoku::numberToWords(puzzlesTimedOut)
+              << (puzzlesTimedOut == 1 ? " puzzle hit the time limit.\n"
+                                       : " puzzles hit the time limit.\n");
+  }
 
   const auto end = std::chrono::steady_clock::now();
   const auto duration =

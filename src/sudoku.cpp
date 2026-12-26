@@ -14,6 +14,10 @@ constexpr int kCellCount = kSize * kSize;
 constexpr int kColCount = 4 * kCellCount;     // 324 constraints
 constexpr int kRowCount = kCellCount * kSize; // 729 candidate placements
 
+// Marks a puzzle whose search hit the time limit: no 81-digit line, so reading
+// the file back skips it.
+constexpr const char* kTimeoutMarker = "# time limit exceeded";
+
 void buildSparseMatrix(std::vector<std::array<bool, kColCount>>& matrix) {
   for (auto& row : matrix) {
     row.fill(false);
@@ -249,7 +253,7 @@ SolveResult solveGrid(const Grid grid, SolveOptions options) {
                 : std::chrono::steady_clock::now() + options.timeLimit;
 
   const std::vector<std::vector<int>> covers =
-      solver.solve(static_cast<std::size_t>(-1), deadline);
+      solver.solve(options.maxSolutions, deadline);
 
   SolveResult result;
   result.timedOut = solver.timedOut();
@@ -345,6 +349,9 @@ Status writeResults(const std::string& path,
     outFile << puzzle.rawPuzzle << '\n';
     for (const std::string& solution : puzzle.solutions) {
       outFile << solution << '\n';
+    }
+    if (puzzle.timedOut) {
+      outFile << kTimeoutMarker << '\n';
     }
   }
   return OK;

@@ -81,6 +81,34 @@ if(BUILD_TESTING)
 
   add_test(NAME cli_missing_input COMMAND solve)
   set_tests_properties(cli_missing_input PROPERTIES WILL_FAIL TRUE)
+
+  # An empty grid has 6.67e21 solutions: with --first it yields one, and with a
+  # 1 ms limit its search cannot finish.
+  set(EMPTY_GRID_FILE ${CMAKE_CURRENT_BINARY_DIR}/empty_grid.txt)
+  file(WRITE ${EMPTY_GRID_FILE}
+    "000000000000000000000000000000000000000000000000000000000000000000000000000000000\n")
+
+  add_test(NAME cli_first_solution COMMAND solve --first ${EMPTY_GRID_FILE})
+  set_tests_properties(cli_first_solution PROPERTIES
+    PASS_REGULAR_EXPRESSION "One solution identified")
+
+  add_test(NAME cli_time_limit_zero COMMAND solve --time-limit 0 r1c.txt)
+  set_tests_properties(cli_time_limit_zero PROPERTIES
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    PASS_REGULAR_EXPRESSION "Two Hundred puzzles processed")
+
+  add_test(NAME cli_timeout_reported
+    COMMAND ${CMAKE_COMMAND}
+      -DSOLVE=$<TARGET_FILE:solve>
+      -DINPUT=${EMPTY_GRID_FILE}
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/timeout_results.txt
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_timeout.cmake)
+
+  add_test(NAME cli_bad_time_limit COMMAND solve --time-limit soon r1c.txt)
+  set_tests_properties(cli_bad_time_limit PROPERTIES WILL_FAIL TRUE)
+
+  add_test(NAME cli_bad_max_solutions COMMAND solve --max-solutions 0 r1c.txt)
+  set_tests_properties(cli_bad_max_solutions PROPERTIES WILL_FAIL TRUE)
 endif()
 
 # --- Tooling ----------------------------------------------------------------
