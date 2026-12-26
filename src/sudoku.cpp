@@ -82,6 +82,30 @@ void buildSparseMatrix(std::vector<std::array<bool, kColCount>>& matrix) {
   }
 }
 
+// The exact-cover matrix never changes, so the column lists of all 729 rows are
+// built once and shared by every solve.
+const std::vector<std::vector<int>>& placementRows() {
+  static const std::vector<std::vector<int>> rows = [] {
+    std::vector<std::array<bool, kColCount>> matrix(kRowCount);
+    buildSparseMatrix(matrix);
+
+    std::vector<std::vector<int>> result;
+    result.reserve(kRowCount);
+    for (int i = 0; i < kRowCount; ++i) {
+      std::vector<int> columns;
+      columns.reserve(4);
+      for (int j = 0; j < kColCount; ++j) {
+        if (matrix[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)]) {
+          columns.push_back(j);
+        }
+      }
+      result.push_back(std::move(columns));
+    }
+    return result;
+  }();
+  return rows;
+}
+
 // Row `index` of the exact-cover matrix is the placement of value
 // `index % 9 + 1` in cell `index / 9`.
 int placementCell(int index) {
@@ -180,19 +204,8 @@ bool isSolution(const std::string& digits) {
 }
 
 SolveResult solveGrid(const Grid grid, SolveOptions options) {
-  std::vector<std::array<bool, kColCount>> matrix(kRowCount);
-  buildSparseMatrix(matrix);
-
   dlx::Solver solver(kColCount);
-  std::vector<int> columns;
-  columns.reserve(4);
-  for (int i = 0; i < kRowCount; ++i) {
-    columns.clear();
-    for (int j = 0; j < kColCount; ++j) {
-      if (matrix[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)]) {
-        columns.push_back(j);
-      }
-    }
+  for (const std::vector<int>& columns : placementRows()) {
     solver.addRow(columns);
   }
 
