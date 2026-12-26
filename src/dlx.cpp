@@ -2,7 +2,7 @@
 
 namespace dlx {
 
-Solver::Solver(int columnCount) : columnCount_(columnCount) {
+Solver::Solver(int columnCount) {
   root_ = newNode();
   root_->head = root_;
 

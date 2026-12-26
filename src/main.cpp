@@ -86,7 +86,6 @@ int main(int argc, char* argv[]) {
 
     sudoku::Grid grid = {};
     if (!sudoku::parsePuzzle(puzzle.rawPuzzle, grid)) {
-      puzzle.state = sudoku::str2matErr;
       continue;
     }
     std::cout << sudoku::formatGrid(grid);
@@ -105,7 +104,6 @@ int main(int argc, char* argv[]) {
     }
 
     puzzle.solutions = result.solutions;
-    puzzle.state = result.solutions.empty() ? sudoku::noSolution : sudoku::OK;
     const auto puzzleEnd = std::chrono::steady_clock::now();
     puzzle.timeToSolve =
         std::chrono::duration_cast<std::chrono::duration<double>>(puzzleEnd -
@@ -125,7 +123,11 @@ int main(int argc, char* argv[]) {
     totalSolutionsFound += static_cast<int>(result.solutions.size());
   }
 
-  sudoku::writeResults(outFileName, puzzles);
+  if (!outFileName.empty() &&
+      sudoku::writeResults(outFileName, puzzles) != sudoku::OK) {
+    std::cerr << "Could not write results to: " << outFileName << '\n';
+    returnCode = sudoku::mat2strErr;
+  }
   const long puzzleCount = static_cast<long>(puzzles.size());
   std::cout << "\n\n"
             << sudoku::numberToWords(puzzleCount)

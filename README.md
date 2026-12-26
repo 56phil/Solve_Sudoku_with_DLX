@@ -68,8 +68,9 @@ ctest --preset debug
 The test binary `sudoku_tests` covers the exact-cover solver on small
 constructed matrices, puzzle parsing and formatting helpers, solution counts for
 a uniquely solvable puzzle and a two-solution puzzle, and rejection of puzzles
-whose clues contradict one another. The tests do not read the external puzzle
-files.
+whose clues contradict one another. Four further ctest cases drive the `solve`
+binary itself: `--help`, an unknown option, a relative input path and a missing
+input file.
 
 ## Tooling
 
@@ -93,8 +94,11 @@ src/sudoku.hpp, src/sudoku.cpp  Sudoku model: cached matrix, clue checks, I/O
 src/main.cpp                    Command line front end
 tests/test_dlx.cpp              Exact-cover solver tests
 tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
+r1c.txt, r5M.txt, r5ca.txt      Tracked puzzle corpora (r5M and r5ca match)
 CMakeLists.txt, CMakePresets.json
 .clang-format, .clang-tidy, .editorconfig
+.github/workflows/ci.yml        Continuous integration
+.claude/                        Git guardrail hooks
 ```
 
 ## Contributing

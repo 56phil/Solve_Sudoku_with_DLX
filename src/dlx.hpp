@@ -24,10 +24,6 @@ public:
   Solver& operator=(Solver&&) = delete;
   ~Solver() = default;
 
-  [[nodiscard]] int columnCount() const {
-    return columnCount_;
-  }
-
   // Adds a row covering the given 0-based column indices, copying the list. The
   // indices must be distinct and in range. Returns the row index.
   int addRow(const std::vector<int>& columns);
@@ -75,7 +71,6 @@ private:
   void search();
   void record();
 
-  int columnCount_;
   std::deque<Node> nodes_;
   Node* root_ = nullptr;
   std::vector<Node*> columns_;

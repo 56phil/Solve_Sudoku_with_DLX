@@ -10,7 +10,6 @@
 namespace sudoku {
 namespace {
 
-constexpr int kSizeSqrt = 3;
 constexpr int kCellCount = kSize * kSize;
 constexpr int kColCount = 4 * kCellCount;     // 324 constraints
 constexpr int kRowCount = kCellCount * kSize; // 729 candidate placements
@@ -62,8 +61,8 @@ void buildSparseMatrix(std::vector<std::array<bool, kColCount>>& matrix) {
   // region.
   x = 0;
   for (j = 3 * kCellCount; j < kColCount; j++) {
-    for (int l = 0; l < kSizeSqrt; l++) {
-      for (int k = 0; k < kSizeSqrt; k++) {
+    for (int l = 0; l < kBox; l++) {
+      for (int k = 0; k < kBox; k++) {
         const std::size_t rowIndex = static_cast<std::size_t>(x) +
                                      static_cast<std::size_t>(l * kSize) +
                                      static_cast<std::size_t>(k * kCellCount);
@@ -72,10 +71,10 @@ void buildSparseMatrix(std::vector<std::array<bool, kColCount>>& matrix) {
     }
 
     const int offset = j + 1 - 3 * kCellCount;
-    if (offset % (kSizeSqrt * kSize) == 0) {
-      x += (kSizeSqrt - 1) * kCellCount + (kSizeSqrt - 1) * kSize + 1;
+    if (offset % (kBox * kSize) == 0) {
+      x += (kBox - 1) * kCellCount + (kBox - 1) * kSize + 1;
     } else if (offset % kSize == 0) {
-      x += kSize * (kSizeSqrt - 1) + 1;
+      x += kSize * (kBox - 1) + 1;
     } else {
       x++;
     }
@@ -147,15 +146,9 @@ std::string formatGrid(const Grid grid) {
   std::string boxBorder = "+";
   std::string rowBorder = "|";
   int counter = 1;
-  int additional = 0;
-  if (kSize > 9) {
-    additional = kSize;
-  }
-  for (int i = 0; i < ((kSize + kSizeSqrt - 1) * 2 + additional + 1); i++) {
+  for (int i = 0; i < (kSize + kBox - 1) * 2 + 1; i++) {
     boxBorder += '-';
-    if (i > 0 && i % ((kSizeSqrt * 2 + kSizeSqrt * (kSize > 9) + 1) * counter +
-                      counter - 1) ==
-                     0) {
+    if (i > 0 && i % ((kBox * 2 + 1) * counter + counter - 1) == 0) {
       rowBorder += '+';
       counter++;
     } else {
@@ -176,15 +169,12 @@ std::string formatGrid(const Grid grid) {
       } else {
         out += std::to_string(grid[i][j]) + " ";
       }
-      if (additional > 0 && grid[i][j] < 10) {
-        out += ' ';
-      }
-      if ((j + 1) % kSizeSqrt == 0) {
+      if ((j + 1) % kBox == 0) {
         out += "| ";
       }
     }
     out += '\n';
-    if ((i + 1) % kSizeSqrt == 0 && (i + 1) < kSize) {
+    if ((i + 1) % kBox == 0 && (i + 1) < kSize) {
       out += rowBorder;
       out += '\n';
     }
