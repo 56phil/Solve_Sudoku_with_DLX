@@ -55,7 +55,9 @@ std::string formatGrid(const Grid grid);
 // True when the string holds no '0' digit.
 bool isSolution(const std::string& digits);
 
-// Solves an already parsed puzzle.
+// Solves an already parsed puzzle. Grids with contradictory clues (a value
+// twice in a row, column or box) and grids holding values outside 0..9 yield an
+// empty result.
 SolveResult solveGrid(const Grid grid, SolveOptions options = {});
 
 // Solves an 81-digit puzzle string. Returns an empty result when the string is

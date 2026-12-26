@@ -153,6 +153,45 @@ TEST_CASE("an ambiguous puzzle has two solutions", "[solve]") {
         solutions.end());
 }
 
+TEST_CASE("contradictory clues have no solutions", "[solve]") {
+  sudoku::Grid solved = {};
+  REQUIRE(sudoku::parsePuzzle(kSolution, solved));
+
+  auto copyOfSolved = [&solved](sudoku::Grid grid) {
+    std::copy(&solved[0][0], &solved[0][0] + sudoku::kCells, &grid[0][0]);
+  };
+
+  sudoku::Grid rowDuplicate = {};
+  copyOfSolved(rowDuplicate);
+  rowDuplicate[0][1] = rowDuplicate[0][0];
+  INFO("duplicate value in a row");
+  const sudoku::SolveResult rowResult = sudoku::solveGrid(rowDuplicate);
+  CHECK(rowResult.solutions.empty());
+  CHECK_FALSE(rowResult.timedOut);
+
+  sudoku::Grid columnDuplicate = {};
+  copyOfSolved(columnDuplicate);
+  columnDuplicate[1][0] = columnDuplicate[0][0];
+  INFO("duplicate value in a column");
+  const sudoku::SolveResult columnResult = sudoku::solveGrid(columnDuplicate);
+  CHECK(columnResult.solutions.empty());
+  CHECK_FALSE(columnResult.timedOut);
+
+  sudoku::Grid boxDuplicate = {};
+  copyOfSolved(boxDuplicate);
+  boxDuplicate[1][1] = boxDuplicate[0][0];
+  INFO("duplicate value in a box");
+  const sudoku::SolveResult boxResult = sudoku::solveGrid(boxDuplicate);
+  CHECK(boxResult.solutions.empty());
+  CHECK_FALSE(boxResult.timedOut);
+
+  sudoku::Grid outOfRange = {};
+  copyOfSolved(outOfRange);
+  outOfRange[4][4] = sudoku::kSize + 1;
+  INFO("value outside 0..9");
+  CHECK(sudoku::solveGrid(outOfRange).solutions.empty());
+}
+
 TEST_CASE("solve rejects a malformed puzzle", "[solve]") {
   CHECK(sudoku::solve("123").solutions.empty());
 }

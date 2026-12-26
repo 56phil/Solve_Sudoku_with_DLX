@@ -203,7 +203,41 @@ bool isSolution(const std::string& digits) {
   return true;
 }
 
+// True when no value appears twice in a row, column or box and every filled
+// cell holds a value in 1..kSize. Contradictory clues have no solution, and
+// covering their columns twice corrupts the solver's links.
+bool cluesAreConsistent(const Grid grid) {
+  std::array<unsigned, kSize> rows{};
+  std::array<unsigned, kSize> columns{};
+  std::array<unsigned, kSize> boxes{};
+  for (int i = 0; i < kSize; ++i) {
+    for (int j = 0; j < kSize; ++j) {
+      const int value = grid[i][j];
+      if (value == 0) {
+        continue;
+      }
+      if (value < 0 || value > kSize) {
+        return false;
+      }
+      const int box = (i / kBox) * kBox + j / kBox;
+      const unsigned bit = 1U << static_cast<unsigned>(value);
+      if ((rows[i] & bit) != 0U || (columns[j] & bit) != 0U ||
+          (boxes[box] & bit) != 0U) {
+        return false;
+      }
+      rows[i] |= bit;
+      columns[j] |= bit;
+      boxes[box] |= bit;
+    }
+  }
+  return true;
+}
+
 SolveResult solveGrid(const Grid grid, SolveOptions options) {
+  if (!cluesAreConsistent(grid)) {
+    return {};
+  }
+
   dlx::Solver solver(kColCount);
   for (const std::vector<int>& columns : placementRows()) {
     solver.addRowBorrowed(columns);
