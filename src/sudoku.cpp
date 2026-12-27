@@ -191,15 +191,6 @@ std::string formatGrid(const Grid grid) {
   return out;
 }
 
-bool isSolution(const std::string& digits) {
-  for (char digit : digits) {
-    if (digit == '0') {
-      return false;
-    }
-  }
-  return true;
-}
-
 // True when no value appears twice in a row, column or box and every filled
 // cell holds a value in 1..kSize. Contradictory clues have no solution, and
 // covering their columns twice corrupts the solver's links.
@@ -321,34 +312,44 @@ std::string numberToWords(long number) {
                                    : "");
 }
 
-Status loadPuzzles(const std::string& path, int expectedCsvLength,
-                   std::vector<Puzzle>& puzzles) {
+LoadResult loadPuzzles(const std::string& path, int expectedCsvLength) {
   // One line one puzzle. Line size must equal kCells or expectedCsvLength.
+  LoadResult result;
   std::ifstream inFile(path.c_str());
   if (!inFile.is_open()) {
-    return fileOpenError;
+    result.status = fileOpenError;
+    return result;
   }
 
-  puzzles.clear();
+  int lineNumber = 0;
   std::string line;
   while (std::getline(inFile, line)) {
-    if (static_cast<int>(line.size()) == expectedCsvLength) { // sudoku,solution
+    ++lineNumber;
+    // A "puzzle,solution" line is accepted for its puzzle half only; anything
+    // else on the line is not read.
+    if (static_cast<int>(line.size()) == expectedCsvLength &&
+        line[static_cast<std::size_t>(kCells)] == ',') {
       line.resize(static_cast<std::size_t>(kCells));
     }
-    if (static_cast<int>(line.size()) == kCells) {
-      Puzzle puzzle;
-      puzzle.rawPuzzle = line;
-      puzzles.push_back(std::move(puzzle));
+    if (static_cast<int>(line.size()) != kCells) {
+      ++result.skippedLineCount;
+      if (result.skippedLineNumbers.size() < kMaxReportedSkippedLines) {
+        result.skippedLineNumbers.push_back(lineNumber);
+      }
+      continue;
     }
+    Puzzle puzzle;
+    puzzle.rawPuzzle = line;
+    result.puzzles.push_back(std::move(puzzle));
   }
-  return OK;
+  return result;
 }
 
 Status writeResults(const std::string& path,
                     const std::vector<Puzzle>& puzzles) {
   std::ofstream outFile(path.c_str());
   if (!outFile.is_open()) {
-    return mat2strErr;
+    return fileWriteError;
   }
   for (const Puzzle& puzzle : puzzles) {
     outFile << puzzle.rawPuzzle << '\n';

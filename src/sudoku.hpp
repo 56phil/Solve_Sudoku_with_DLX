@@ -17,7 +17,7 @@ using Grid = int[kSize][kSize]; // NOLINT(modernize-avoid-c-arrays)
 enum Status : std::uint8_t {
   OK = 0,
   fileOpenError,
-  mat2strErr,
+  fileWriteError,
 };
 
 struct Puzzle {
@@ -60,9 +60,6 @@ std::string gridToDigits(const Grid grid);
 // line.
 std::string formatGrid(const Grid grid);
 
-// True when the string holds no '0' digit.
-bool isSolution(const std::string& digits);
-
 // Solves an already parsed puzzle. Grids with contradictory clues (a value
 // twice in a row, column or box) and grids holding values outside 0..9 yield an
 // empty result.
@@ -75,16 +72,27 @@ SolveResult solve(const std::string& rawPuzzle, SolveOptions options = {});
 // English words for a non-negative integer: 0 -> "Zero", 21 -> "Twenty One".
 std::string numberToWords(long number);
 
+// Lines of a puzzle file that hold neither a puzzle nor a "puzzle,solution"
+// pair are skipped; the first kMaxReportedSkippedLines of them are listed by
+// their 1-based line number and skippedLineCount counts them all.
+constexpr std::size_t kMaxReportedSkippedLines = 10;
+
+struct LoadResult {
+  Status status = OK;
+  std::vector<Puzzle> puzzles;
+  std::vector<int> skippedLineNumbers;
+  std::size_t skippedLineCount = 0;
+};
+
 // Reads puzzles from `path`, one 81-digit puzzle per line. Lines that are
 // `expectedCsvLength` characters long are treated as "puzzle,solution" and only
-// the puzzle is kept. Returns fileOpenError when the file cannot be opened.
-Status loadPuzzles(const std::string& path, int expectedCsvLength,
-                   std::vector<Puzzle>& puzzles);
+// the puzzle is kept. Any other line is skipped and reported in the result.
+LoadResult loadPuzzles(const std::string& path, int expectedCsvLength);
 
 // Writes each puzzle followed by its solutions, then a marker line when a
 // puzzle has none: "# time limit exceeded" for a search that was cut off,
-// "# contradictory clues" for a grid the solver rejects. Returns mat2strErr
-// when the file cannot be opened.
+// "# contradictory clues" for a grid the solver rejects. Returns
+// fileWriteError when the file cannot be opened.
 Status writeResults(const std::string& path,
                     const std::vector<Puzzle>& puzzles);
 

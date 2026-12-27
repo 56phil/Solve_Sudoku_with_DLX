@@ -39,6 +39,8 @@ enable_project_warnings(sudoku_core)
 
 add_executable(solve src/main.cpp)
 target_link_libraries(solve PRIVATE sudoku_core)
+target_compile_definitions(solve PRIVATE
+  SUDOKU_DLX_VERSION="${PROJECT_VERSION}")
 enable_project_warnings(solve)
 
 include(GNUInstallDirs)
@@ -62,6 +64,8 @@ if(BUILD_TESTING)
     tests/test_sudoku.cpp)
   target_link_libraries(sudoku_tests PRIVATE
     sudoku_core Catch2::Catch2WithMain)
+  target_compile_definitions(sudoku_tests PRIVATE
+    SUDOKU_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   enable_project_warnings(sudoku_tests)
 
   include(Catch)
@@ -70,6 +74,33 @@ if(BUILD_TESTING)
   add_test(NAME cli_help COMMAND solve --help)
   set_tests_properties(cli_help PROPERTIES
     PASS_REGULAR_EXPRESSION "Usage: ")
+
+  # The exit status is part of the command line contract: a script wrapping
+  # the solver tells a bad file from a bad invocation by it.
+  add_test(NAME cli_version
+    COMMAND ${CMAKE_COMMAND}
+      -DSOLVE=$<TARGET_FILE:solve>
+      -DARGS=--version
+      -DEXPECTED_STATUS=0
+      "-DEXPECTED_STDOUT=solve ${PROJECT_VERSION}"
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_cli_status.cmake)
+
+  # "-" used to be accepted as an operand and then opened as a file name.
+  add_test(NAME cli_dash_is_option
+    COMMAND ${CMAKE_COMMAND}
+      -DSOLVE=$<TARGET_FILE:solve>
+      -DARGS=-
+      -DEXPECTED_STATUS=2
+      "-DEXPECTED_STDERR=Unknown option: -"
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_cli_status.cmake)
+
+  add_test(NAME cli_write_failure
+    COMMAND ${CMAKE_COMMAND}
+      -DSOLVE=$<TARGET_FILE:solve>
+      "-DARGS=${CMAKE_CURRENT_SOURCE_DIR}/r1c.txt;${CMAKE_CURRENT_BINARY_DIR}/no_such_dir/results.txt"
+      -DEXPECTED_STATUS=3
+      "-DEXPECTED_STDERR=Could not write results"
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_cli_status.cmake)
 
   add_test(NAME cli_unknown_option COMMAND solve --no-such-flag)
   set_tests_properties(cli_unknown_option PROPERTIES WILL_FAIL TRUE)
@@ -104,6 +135,20 @@ if(BUILD_TESTING)
   add_test(NAME cli_contradictory_clues COMMAND solve ${CONTRADICTORY_GRID_FILE})
   set_tests_properties(cli_contradictory_clues PROPERTIES
     PASS_REGULAR_EXPRESSION "Contradictory clues")
+
+  # A line that is not a puzzle is skipped, not silently ignored: the run
+  # reports the line number and exits with status 4.
+  set(SKIPPED_LINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/skipped_lines.txt)
+  file(WRITE ${SKIPPED_LINES_FILE}
+    "530070000600195000098000060800060003400803001700020006060000280000419005000080079\n"
+    "not a puzzle\n"
+    "530070000600195000098000060800060003400803001700020006060000280000419005000080079\n")
+  add_test(NAME cli_skipped_lines
+    COMMAND ${CMAKE_COMMAND}
+      -DSOLVE=$<TARGET_FILE:solve>
+      -DINPUT=${SKIPPED_LINES_FILE}
+      -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/skipped_lines_results.txt
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_skipped_lines.cmake)
 
   add_test(NAME cli_failed_load_writes_no_file
     COMMAND ${CMAKE_COMMAND}
