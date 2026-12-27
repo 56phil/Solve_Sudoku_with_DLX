@@ -18,8 +18,9 @@ execute_process(
   OUTPUT_QUIET
   ERROR_QUIET)
 
-if(exit_code EQUAL 0)
-  message(FATAL_ERROR "solve succeeded on a missing input file")
+if(NOT exit_code EQUAL 1)
+  message(FATAL_ERROR
+    "solve exited with status ${exit_code} on a missing input file, expected 1")
 endif()
 
 if(EXISTS "${OUTPUT}")

@@ -24,6 +24,15 @@ namespace {
 constexpr int kExpectedCsvLength = 163;           // 81 digits + ',' + 81 digits
 constexpr long long kMaxTimeLimitMs = 86'400'000; // one day
 
+// Each way the run can fail gets its own status, so a wrapper script can tell
+// a bad file from a bad invocation. A results file that cannot be written is
+// reported ahead of skipped input lines.
+constexpr int kExitOk = 0;
+constexpr int kExitInputFile = 1;
+constexpr int kExitUsage = 2;
+constexpr int kExitOutputFile = 3;
+constexpr int kExitSkippedLines = 4;
+
 // Parses a non-negative decimal integer no greater than `limit`.
 bool parseInteger(const char* text, long long limit, long long& value) {
   if (text == nullptr || text[0] == '\0') {
@@ -45,9 +54,8 @@ bool parseInteger(const char* text, long long limit, long long& value) {
 }
 
 void printUsage(std::ostream& out, const char* program) {
-  out << "Usage: " << program
-      << " [--help] [--time-limit <ms>] [--max-solutions <n> | --first]\n"
-      << "       input_file [output_file]\n"
+  out << "Usage: " << program << " [--help] [--version] [--time-limit <ms>]\n"
+      << "       [--max-solutions <n> | --first] input_file [output_file]\n"
       << "\n"
       << "Solves every Sudoku in input_file with Knuth's Algorithm DLX.\n"
       << "Puzzles are one 81-digit line each; a 163-character\n"
@@ -55,6 +63,7 @@ void printUsage(std::ostream& out, const char* program) {
       << "Paths are used as given: a relative input_file resolves from the\n"
       << "current working directory.\n"
       << "\n"
+      << "  --version           print the version and exit\n"
       << "  --time-limit <ms>   per-puzzle limit in milliseconds, 0 for no\n"
       << "                      limit (default 2500, at most "
       << kMaxTimeLimitMs << ")\n"
@@ -69,7 +78,10 @@ void printUsage(std::ostream& out, const char* program) {
          "exceeded\"\n"
       << "when the search was cut off, \"# contradictory clues\" when the "
          "grid\n"
-      << "was rejected.\n";
+      << "was rejected.\n"
+      << "\n"
+      << "Exit status: 0 success, 1 input file not opened, 2 bad command\n"
+      << "line, 3 output file not written, 4 lines of the input skipped.\n";
 }
 
 } // namespace
@@ -86,7 +98,11 @@ int main(int argc, char* argv[]) {
     const std::string arg(argv[i]);
     if (arg == "-h" || arg == "--help") {
       printUsage(std::cout, argv[0]);
-      return sudoku::OK;
+      return kExitOk;
+    }
+    if (arg == "--version") {
+      std::cout << "solve " << SUDOKU_DLX_VERSION << '\n';
+      return kExitOk;
     }
     if (arg == "--time-limit") {
       long long milliseconds = 0;
@@ -94,7 +110,7 @@ int main(int argc, char* argv[]) {
           !parseInteger(argv[i + 1], kMaxTimeLimitMs, milliseconds)) {
         std::cerr << "--time-limit needs a number of milliseconds from 0 to "
                   << kMaxTimeLimitMs << ".\n";
-        return 2;
+        return kExitUsage;
       }
       ++i;
       options.timeLimit = std::chrono::milliseconds(milliseconds);
@@ -108,17 +124,17 @@ int main(int argc, char* argv[]) {
                           count) ||
             count < 1) {
           std::cerr << "--max-solutions needs a positive number.\n";
-          return 2;
+          return kExitUsage;
         }
         ++i;
       }
       options.maxSolutions = static_cast<std::size_t>(count);
       continue;
     }
-    if (!arg.empty() && arg.front() == '-' && arg != "-") {
+    if (!arg.empty() && arg.front() == '-') {
       std::cerr << "Unknown option: " << arg << '\n';
       printUsage(std::cerr, argv[0]);
-      return 2;
+      return kExitUsage;
     }
     if (inFileName.empty()) {
       inFileName = arg;
@@ -127,26 +143,32 @@ int main(int argc, char* argv[]) {
     } else {
       std::cerr << "Unexpected argument: " << arg << '\n';
       printUsage(std::cerr, argv[0]);
-      return 2;
+      return kExitUsage;
     }
   }
 
   if (inFileName.empty()) {
     std::cerr << "No input file given.\n";
     printUsage(std::cerr, argv[0]);
-    return 2;
+    return kExitUsage;
   }
 
-  std::vector<sudoku::Puzzle> puzzles;
-  const int loadCode =
-      sudoku::loadPuzzles(inFileName, kExpectedCsvLength, puzzles);
-  if (loadCode != sudoku::OK) {
+  sudoku::LoadResult load = sudoku::loadPuzzles(inFileName, kExpectedCsvLength);
+  if (load.status != sudoku::OK) {
     // No run to report: writing an empty results file here would look like a
     // corpus with no solutions.
     std::cerr << "Could not open puzzle file: " << inFileName << '\n';
-    return loadCode;
+    return kExitInputFile;
   }
-  int returnCode = sudoku::OK;
+  std::vector<sudoku::Puzzle>& puzzles = load.puzzles;
+  int returnCode = load.skippedLineCount > 0 ? kExitSkippedLines : kExitOk;
+  for (int number : load.skippedLineNumbers) {
+    std::cerr << "Line " << number << " is not a puzzle: skipped.\n";
+  }
+  if (load.skippedLineCount > load.skippedLineNumbers.size()) {
+    std::cerr << (load.skippedLineCount - load.skippedLineNumbers.size())
+              << " more lines skipped.\n";
+  }
 
   const auto start = std::chrono::steady_clock::now();
 
@@ -211,7 +233,7 @@ int main(int argc, char* argv[]) {
   if (!outFileName.empty() &&
       sudoku::writeResults(outFileName, puzzles) != sudoku::OK) {
     std::cerr << "Could not write results to: " << outFileName << '\n';
-    returnCode = sudoku::mat2strErr;
+    returnCode = kExitOutputFile;
   }
   const long puzzleCount = static_cast<long>(puzzles.size());
   std::cout << "\n\n"

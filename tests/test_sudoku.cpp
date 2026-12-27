@@ -68,6 +68,19 @@ bool isValidSolution(const std::string& digits) {
   return true;
 }
 
+// True when every clue of `puzzle` keeps its value in `solution`.
+bool isCompletion(const std::string& puzzle, const std::string& solution) {
+  if (puzzle.size() != solution.size()) {
+    return false;
+  }
+  for (std::size_t i = 0; i < puzzle.size(); ++i) {
+    if (puzzle[i] != '0' && puzzle[i] != solution[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 } // namespace
 
 TEST_CASE("parsePuzzle accepts 81 digits", "[parse]") {
@@ -111,11 +124,6 @@ TEST_CASE("formatGrid renders the boxed layout", "[format]") {
   CHECK(sudoku::formatGrid(grid) == expected);
 }
 
-TEST_CASE("isSolution distinguishes blank cells", "[format]") {
-  CHECK_FALSE(sudoku::isSolution(kPuzzle));
-  CHECK(sudoku::isSolution(kSolution));
-}
-
 TEST_CASE("numberToWords spells integers", "[format]") {
   CHECK(sudoku::numberToWords(0) == "Zero");
   CHECK(sudoku::numberToWords(19) == "Nineteen");
@@ -144,7 +152,6 @@ TEST_CASE("an ambiguous puzzle has two solutions", "[solve]") {
   REQUIRE(result.solutions.size() == 2);
   for (const std::string& solution : result.solutions) {
     CHECK(isValidSolution(solution));
-    CHECK(sudoku::isSolution(solution));
   }
   const auto& solutions = result.solutions;
   CHECK(std::find(solutions.begin(), solutions.end(), kSolution) !=
@@ -220,21 +227,24 @@ TEST_CASE("loadPuzzles reads puzzle lines", "[io]") {
     out << "not a puzzle\n";
   }
 
-  std::vector<sudoku::Puzzle> puzzles;
-  CHECK(sudoku::loadPuzzles(file.string(), 163, puzzles) == sudoku::OK);
-  REQUIRE(puzzles.size() == 2);
-  CHECK(puzzles[0].rawPuzzle == kPuzzle);
-  CHECK(puzzles[1].rawPuzzle == kPuzzle);
+  const sudoku::LoadResult load = sudoku::loadPuzzles(file.string(), 163);
+  CHECK(load.status == sudoku::OK);
+  REQUIRE(load.puzzles.size() == 2);
+  CHECK(load.puzzles[0].rawPuzzle == kPuzzle);
+  CHECK(load.puzzles[1].rawPuzzle == kPuzzle);
+  REQUIRE(load.skippedLineNumbers.size() == 1);
+  CHECK(load.skippedLineNumbers[0] == 3);
+  CHECK(load.skippedLineCount == 1);
 
   fs::remove_all(directory);
 }
 
 TEST_CASE("loadPuzzles reports a missing file", "[io]") {
-  std::vector<sudoku::Puzzle> puzzles;
-  const fs::path missing =
-      fs::temp_directory_path() / "sudoku_dlx_no_such_file.txt";
-  CHECK(sudoku::loadPuzzles(missing.string(), 163, puzzles) ==
-        sudoku::fileOpenError);
+  const sudoku::LoadResult load = sudoku::loadPuzzles(
+      (fs::temp_directory_path() / "sudoku_dlx_no_such_file.txt").string(),
+      163);
+  CHECK(load.status == sudoku::fileOpenError);
+  CHECK(load.puzzles.empty());
 }
 
 TEST_CASE("writeResults round trips puzzles and solutions", "[io]") {
@@ -260,7 +270,7 @@ TEST_CASE("writeResults round trips puzzles and solutions", "[io]") {
   CHECK(second == kSolution);
 
   CHECK(sudoku::writeResults((directory / "missing" / "out.txt").string(),
-                             puzzles) == sudoku::mat2strErr);
+                             puzzles) == sudoku::fileWriteError);
 
   fs::remove_all(directory);
 }
@@ -347,4 +357,60 @@ TEST_CASE("writeResults marks a grid whose clues contradict", "[io]") {
   CHECK(lines[1] == "# contradictory clues");
 
   fs::remove_all(directory);
+}
+
+TEST_CASE("a puzzle,solution line needs its comma", "[io]") {
+  const fs::path directory =
+      fs::temp_directory_path() / "sudoku_dlx_test_csv_separator";
+  fs::remove_all(directory);
+  fs::create_directories(directory);
+  const fs::path file = directory / "puzzles.txt";
+  {
+    std::ofstream out(file);
+    // 81 digits + 81 digits: the right length, but not a "puzzle,solution"
+    // line, so the loader must not take its first 81 characters as a puzzle.
+    out << kPuzzle << 'x' << kSolution << '\n';
+  }
+
+  const sudoku::LoadResult load = sudoku::loadPuzzles(file.string(), 163);
+  CHECK(load.status == sudoku::OK);
+  CHECK(load.puzzles.empty());
+  REQUIRE(load.skippedLineNumbers.size() == 1);
+  CHECK(load.skippedLineNumbers[0] == 1);
+  CHECK(load.skippedLineCount == 1);
+
+  fs::remove_all(directory);
+}
+
+TEST_CASE("the tracked corpus solves to one solution each", "[corpus]") {
+  const sudoku::LoadResult load =
+      sudoku::loadPuzzles(std::string(SUDOKU_DATA_DIR) + "/r5M.txt", 163);
+  REQUIRE(load.status == sudoku::OK);
+  CHECK(load.skippedLineCount == 0);
+  REQUIRE(load.puzzles.size() == 7463);
+
+  sudoku::SolveOptions options;
+  options.timeLimit = std::chrono::seconds(10);
+
+  std::size_t timedOut = 0;
+  std::size_t notUnique = 0;
+  std::size_t notCompletions = 0;
+  for (const sudoku::Puzzle& puzzle : load.puzzles) {
+    const sudoku::SolveResult result = sudoku::solve(puzzle.rawPuzzle, options);
+    if (result.timedOut) {
+      ++timedOut;
+    }
+    if (result.solutions.size() != 1) {
+      ++notUnique;
+      continue;
+    }
+    const std::string& solution = result.solutions.front();
+    if (!isValidSolution(solution) ||
+        !isCompletion(puzzle.rawPuzzle, solution)) {
+      ++notCompletions;
+    }
+  }
+  CHECK(timedOut == 0);
+  CHECK(notUnique == 0);
+  CHECK(notCompletions == 0);
 }

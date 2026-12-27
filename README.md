@@ -29,7 +29,17 @@ to that file. Error messages go to STDERR.
 The puzzle data files are external to this repository; the tracked `r1c.txt` and
 `r5M.txt` can be passed directly. Paths are used as given: a relative input name
 resolves from the current working directory, an absolute one as-is. An input
-file is required — `solve` exits with status 2 when it is missing.
+file is required.
+
+Each line must be an 81-digit puzzle or a 163-character `puzzle,solution` pair.
+Any other line is skipped: its line number goes to STDERR (the first ten of
+them, then a count of the rest) and the run exits with status 4, so a truncated
+or corrupt data file cannot pass for a clean one.
+
+The exit status says what stopped a run: 0 success, 1 the input file could not
+be opened, 2 the command line was wrong, 3 the results file could not be
+written, 4 lines of the input were skipped. A results file that cannot be
+written is reported ahead of skipped input lines.
 
 The 729-row exact-cover matrix is built once per process and reused for every
 puzzle. Puzzles whose clues contradict one another (a value repeated in a row,
@@ -68,7 +78,7 @@ cmake --build --preset release
 
 The `debug`, `release`, `asan` (AddressSanitizer + UBSan) and `ci` (release with
 warnings as errors) presets are defined in `CMakePresets.json`. `--help` prints
-the command line usage.
+the command line usage and `--version` prints the version.
 
 ## Tests
 
@@ -79,13 +89,21 @@ ctest --preset debug
 The test binary `sudoku_tests` covers the exact-cover solver on small
 constructed matrices, puzzle parsing and formatting helpers, solution counts for
 a uniquely solvable puzzle and a two-solution puzzle, the per-puzzle solution
-limit, rejection of puzzles whose clues contradict one another, and the results
-file: both markers and a solved grid written once. Twelve further ctest cases
-drive the `solve` binary itself: `--help`, an unknown option, a relative input
+limit, rejection of puzzles whose clues contradict one another, the line numbers
+the loader reports for skipped lines, and the results file: both markers and a
+solved grid written once. One case solves the whole tracked `r5M.txt`: every one
+of its 7,463 puzzles has exactly one solution, and that solution keeps every
+clue.
+
+Sixteen further ctest cases drive the `solve` binary itself: `--help`,
+`--version`, an unknown option, a lone `-` treated as an option, a relative input
 path, a missing input file — with and without an output file, which must then
-stay unwritten — `--first`, `--time-limit 0`, a reported timeout, contradictory
-clues, a solved grid written once, and rejection of a bad `--time-limit` and a
-bad `--max-solutions`.
+stay unwritten — a results file that cannot be written, a line that is not a
+puzzle, `--first`, `--time-limit 0`, a reported timeout, contradictory clues, a
+solved grid written once, and rejection of a bad `--time-limit` and a bad
+`--max-solutions`. The failure cases check the exit status: 1 for an input file
+that cannot be opened, 2 for a bad command line, 3 for a results file that
+cannot be written, 4 for a skipped input line.
 
 ## Tooling
 
@@ -112,6 +130,8 @@ tests/test_sudoku.cpp           Sudoku, parsing, formatting and I/O tests
 tests/check_timeout.cmake       CTest driver for the timeout marker and summary
 tests/check_failed_load.cmake   CTest driver for a failed load
 tests/check_no_repeated_grid.cmake  CTest driver for a solved input grid
+tests/check_skipped_lines.cmake     CTest driver for a skipped input line
+tests/check_cli_status.cmake        CTest driver for the exit status contract
 r1c.txt, r5M.txt                Tracked puzzle corpora
 CHANGELOG.md                    Release notes
 CMakeLists.txt, CMakePresets.json
