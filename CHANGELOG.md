@@ -3,6 +3,40 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-27
+
+### Added
+
+- `--version` prints `solve` and the version, which CMake defines once from
+  `project(VERSION)`.
+- A test case solves the tracked `r5M.txt`: all 7,463 puzzles have exactly one
+  solution, and that solution keeps every clue.
+- Four ctest cases pin the command line contract: `--version`, a lone `-`, a
+  results file that cannot be written, and a line that is not a puzzle.
+
+### Changed
+
+- Each failure now has its own exit status: 0 success, 1 the input file could
+  not be opened, 2 the command line was wrong, 3 the results file could not be
+  written, 4 lines of the input were skipped. A results file that cannot be
+  written no longer shares the usage-error status, and the README no longer
+  claims that a missing input file exits with status 2.
+- A lone `-` is an unknown option (status 2); it used to be opened as a file
+  named `-`.
+
+### Fixed
+
+- A line that is neither an 81-digit puzzle nor a `puzzle,solution` pair is
+  reported on STDERR by line number — the first ten, then a count of the rest —
+  and counted in the exit status instead of being dropped silently, so a
+  truncated or corrupt data file no longer passes for a clean run.
+- A 163-character line is only read as a `puzzle,solution` pair when byte 81 is
+  a comma; previously its first 81 characters were taken whatever followed.
+
+### Removed
+
+- `sudoku::isSolution`, which only the tests called.
+
 ## [0.2.3] - 2026-12-27
 
 ### Added
