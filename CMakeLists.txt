@@ -77,7 +77,7 @@ if(BUILD_TESTING)
   add_test(NAME cli_relative_path COMMAND solve r1c.txt)
   set_tests_properties(cli_relative_path PROPERTIES
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    PASS_REGULAR_EXPRESSION "One Hundred puzzles processed")
+    PASS_REGULAR_EXPRESSION "One Hundred One puzzles processed")
 
   add_test(NAME cli_missing_input COMMAND solve)
   set_tests_properties(cli_missing_input PROPERTIES WILL_FAIL TRUE)
@@ -126,7 +126,7 @@ if(BUILD_TESTING)
   add_test(NAME cli_time_limit_zero COMMAND solve --time-limit 0 r1c.txt)
   set_tests_properties(cli_time_limit_zero PROPERTIES
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    PASS_REGULAR_EXPRESSION "One Hundred puzzles processed")
+    PASS_REGULAR_EXPRESSION "One Hundred One puzzles processed")
 
   add_test(NAME cli_timeout_reported
     COMMAND ${CMAKE_COMMAND}
