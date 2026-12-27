@@ -3,6 +3,23 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-27
+
+### Added
+
+- `r5M.txt` grows from 4,998 to 7,463 puzzles: every puzzle of the magictour
+  top1465 list and 1,000 entries sampled across the Sudoku Exchange
+  `diabolical` set. Each added puzzle has exactly one solution and duplicates
+  no existing one, exactly or under digit relabelling and grid symmetry.
+- `r1c.txt` gains the 21-clue Platinum Blonde puzzle as line 101.
+- The README credits Karl Hajal's 2017 DLX Sudoku solver, the implementation
+  this project's code descends from.
+
+### Changed
+
+- The two CLI tests that read `r1c.txt` expect the line
+  `One Hundred One puzzles processed`.
+
 ## [0.2.2] - 2026-12-26
 
 ### Changed

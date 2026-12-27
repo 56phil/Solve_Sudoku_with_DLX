@@ -147,5 +147,8 @@ similar to the Unlicense.
 
 ## Acknowledgements
 
+* [Karl Hajal's DLX Sudoku solver](https://github.com/KarlHajal/DLX-Sudoku-Solver)
+  (2017), of which this project began as a fork: the solver here descends from
+  that implementation.
 * Dr Knuth's *Dancing Links* Paper: http://www.ocf.berkeley.edu/~jchu/publicportal/sudoku/0011047.pdf
 * Jonathan Chu's detailed explanation on turning a Sudoku grid into an exact cover problem: https://www.ocf.berkeley.edu/~jchu/publicportal/sudoku/sudoku.paper.html
